@@ -37,10 +37,10 @@ public class MainActivity extends Activity {
             if(mode==0||mode==3)update(dt);
             drawWorld(real);
             if(mode==1||mode==2)drawEnd(real);
-            real.restore();if(mode==0)postInvalidateDelayed(16);
+            real.restore();if(mode==0||mode==3)postInvalidateDelayed(16);
         }
         void update(float dt){
-            if(mode==3){dieSpin+=dt*12;if(System.currentTimeMillis()-rollAt>1550){mode=die>=4?1:2;message=die>=4?\"¡EL DESTINO TE SONRÍE!\":\"¡MALA SUERTE!\";}return;}
+            if(mode==3){dieSpin+=dt*12;if(System.currentTimeMillis()-rollAt>1550){mode=die>=4?1:2;message=die>=4?"¡EL DESTINO TE SONRÍE!":"¡MALA SUERTE!";}return;}
             float speed=left?-175:right?175:0;vx=speed;
             if(jumpHeld&&onGround){vy=-465;onGround=false;}
             vy+=1120*dt;float oldBottom=py+30;px+=vx*dt;px=Math.max(2,Math.min(336,px));py+=vy*dt;onGround=false;
