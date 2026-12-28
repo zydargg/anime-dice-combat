@@ -140,7 +140,7 @@ public class MainActivity extends Activity {
             handler.postDelayed(()->new AlertDialog.Builder(this).setTitle("🏆 VICTORIA")
                 .setMessage(message).setCancelable(false)
                 .setPositiveButton("Otra batalla",(d,w)->start())
-                .setNegativeButton("Menú",(d,w)->menu()).show(),1000);
+                .setNegativeButton("Menú",(d,w)->menu()).show(),1600);
             return;
         }
         if(mode==1&&turn%2==1){
