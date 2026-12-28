@@ -109,8 +109,8 @@ public class MainActivity extends Activity {
             .setInterpolator(new android.view.animation.BounceInterpolator()).withEndAction(()->die.setFace(value)).start();
         status.setText(cpu?"LA CPU LANZA...":"EL DADO ESTÁ EN EL AIRE...");
         handler.postDelayed(()->{
-            if(turn%2==0){hp2=Math.max(0,hp2-value);status.setText("IMPACTO  ·  -"+value+" HP");fighter2.hit();}
-            else{hp1=Math.max(0,hp1-value);status.setText("IMPACTO  ·  -"+value+" HP");fighter1.hit();}
+            if(turn%2==0){hp2=Math.max(0,hp2-value);status.setText("DADO: "+value+"  ·  -"+value+" HP");fighter2.hit();}
+            else{hp1=Math.max(0,hp1-value);status.setText("DADO: "+value+"  ·  -"+value+" HP");fighter1.hit();}
             refreshHearts();shout();playHitTone();
             if(hp1==0||hp2==0){
                 finished=true;
@@ -166,13 +166,13 @@ public class MainActivity extends Activity {
         HeartBar(Activity a){super(a);}
         void setHp(int n){hp=n;invalidate();}
         protected void onDraw(Canvas c){
-            super.onDraw(c);float unit=Math.min(getWidth()/65f,15f),gap=unit*.32f;
-            float total=10*(unit*2+gap)-gap,x=(getWidth()-total)/2f,y=(getHeight()-unit*5)/2f;
+            super.onDraw(c);float unit=Math.min(getWidth()/80f,2.5f),gap=unit*.9f;
+            float total=10*(unit*7+gap)-gap,x=(getWidth()-total)/2f,y=(getHeight()-unit*5)/2f;
             int[][] pix={{0,1,1,0,1,1,0},{1,1,1,1,1,1,1},{1,1,1,1,1,1,1},{0,1,1,1,1,1,0},{0,0,1,1,1,0,0}};
             for(int k=0;k<10;k++)for(int r=0;r<5;r++)for(int col=0;col<7;col++)if(pix[r][col]==1){
                 p.setColor(k<hp?0xFFFF536B:0xFF303A4B);
-                c.drawRect(x+k*(unit*2+gap)+col*unit/7f,y+r*unit/5f,
-                    x+k*(unit*2+gap)+(col+1)*unit/7f-1,y+(r+1)*unit/5f-1,p);
+                c.drawRect(x+k*(unit*7+gap)+col*unit,y+r*unit,
+                    x+k*(unit*7+gap)+(col+1)*unit-0.35f,y+(r+1)*unit-0.35f,p);
             }
         }
     }
