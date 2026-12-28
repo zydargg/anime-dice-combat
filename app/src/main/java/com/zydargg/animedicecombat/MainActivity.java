@@ -187,11 +187,10 @@ public class MainActivity extends Activity {
             p.setColor(0xFF172238);
             float a=s*.27f,b=s*.5f,d=s*.73f,r=s*.065f;
             if(face==0){c.drawCircle(b,b+y,r*1.1f,p);return;}
-            if(face==1||face==3||face==5)c.drawCircle(x+d,y+a,r,p);
-            if(face>=2){c.drawCircle(x+a,y+d,r,p);c.drawCircle(x+d,y+a,r,p);}
-            if(face==4||face==5||face==6){c.drawCircle(x+a,y+a,r,p);c.drawCircle(x+d,y+d,r,p);}
+            if(face==1||face==3||face==5)c.drawCircle(x+b,y+b,r,p);
+            if(face>=2){c.drawCircle(x+a,y+a,r,p);c.drawCircle(x+d,y+d,r,p);}
+            if(face>=4){c.drawCircle(x+d,y+a,r,p);c.drawCircle(x+a,y+d,r,p);}
             if(face==6){c.drawCircle(x+a,y+b,r,p);c.drawCircle(x+d,y+b,r,p);}
-            if(face==3||face==5)c.drawCircle(x+a,y+d,r,p);
         }
     }
     class FighterView extends View{
