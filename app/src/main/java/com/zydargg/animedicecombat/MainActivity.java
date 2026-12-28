@@ -1,50 +1,83 @@
 package com.zydargg.animedicecombat;
-import android.app.*;import android.os.*;import android.graphics.*;import android.graphics.drawable.GradientDrawable;import android.media.*;import android.animation.*;import android.speech.tts.TextToSpeech;import android.view.*;import android.widget.*;import java.util.*;
-public class MainActivity extends Activity{
- int hp1=10,hp2=10,turn=0,mode=1,face=1;boolean busy=false,done=false,ambient=false;final Random rng=new Random();final Handler h=new Handler();
- final int BG=0xFF171B24,PANEL=0xFF252D39,WHITE=0xFFF3F0E9,MUTED=0xFFAAB2BF;
- LinearLayout root;TextView status,turnText;Button roll;Fighter ninja,pirate;Hearts heart1,heart2;Dice dice;TextToSpeech tts;
- final Runnable bells=new Runnable(){public void run(){if(ambient){tone(true);h.postDelayed(this,5200);}}};
- public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);tts=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)tts.setLanguage(Locale.US);});menu();}
- GradientDrawable bg(int c,int r){GradientDrawable d=new GradientDrawable();d.setColor(c);d.setCornerRadius(r);return d;}
- TextView txt(String s,int z,int c){TextView t=new TextView(this);t.setText(s);t.setTextSize(z);t.setTextColor(c);t.setGravity(17);t.setPadding(3,2,3,2);return t;}
- Button btn(String s){Button b=new Button(this);b.setText(s);b.setTextSize(15);b.setTextColor(WHITE);b.setAllCaps(false);b.setBackground(bg(0xFF405774,12));return b;}
- void base(String s){root=new LinearLayout(this);root.setOrientation(1);root.setGravity(17);root.setPadding(14,8,14,10);root.setBackgroundColor(BG);setContentView(root);TextView t=txt(s,18,WHITE);t.setTypeface(Typeface.DEFAULT_BOLD);root.addView(t,new LinearLayout.LayoutParams(-1,42));}
- void menu(){stopMusic();base("ANIME  DICE  COMBAT");root.addView(new View(this),new LinearLayout.LayoutParams(1,0,1));root.addView(txt("⚔",58,0xFFD6A56A),new LinearLayout.LayoutParams(-1,90));root.addView(txt("NINJA  VS  PIRATA",22,WHITE));root.addView(txt("10 vidas · Un dado · Un ganador",13,MUTED));root.addView(new View(this),new LinearLayout.LayoutParams(1,0,1));Button a=btn("UN JUGADOR  ·  VS CPU");root.addView(a,new LinearLayout.LayoutParams(-1,58));a.setOnClickListener(v->{mode=1;start();});Button b=btn("DOS JUGADORES");LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,58);p.topMargin=10;root.addView(b,p);b.setOnClickListener(v->{mode=2;start();});root.addView(txt("El dado decide cuánto daño hacés.",12,MUTED),new LinearLayout.LayoutParams(-1,46));root.addView(new View(this),new LinearLayout.LayoutParams(1,0,1));}
- void start(){hp1=hp2=10;turn=0;busy=done=false;ambient=true;h.removeCallbacks(bells);h.postDelayed(bells,1000);battle();}
- LinearLayout col(){LinearLayout l=new LinearLayout(this);l.setOrientation(1);l.setGravity(17);return l;}
- void battle(){base("ARENA");Arena field=new Arena();field.setGravity(17);field.setBackground(bg(PANEL,12));LinearLayout.LayoutParams fp=new LinearLayout.LayoutParams(-1,0,1);fp.topMargin=4;fp.bottomMargin=5;root.addView(field,fp);LinearLayout a=col(),b=col();field.addView(a,new LinearLayout.LayoutParams(0,-1,1));field.addView(b,new LinearLayout.LayoutParams(0,-1,1));
- a.addView(txt("NINJA",14,0xFF91B8E8),new LinearLayout.LayoutParams(-1,30));ninja=new Fighter(0);a.addView(ninja,new LinearLayout.LayoutParams(-1,0,1));heart1=new Hearts();a.addView(heart1,new LinearLayout.LayoutParams(-1,36));
- b.addView(txt("PIRATA",14,0xFFFFBE7A),new LinearLayout.LayoutParams(-1,30));pirate=new Fighter(1);b.addView(pirate,new LinearLayout.LayoutParams(-1,0,1));heart2=new Hearts();b.addView(heart2,new LinearLayout.LayoutParams(-1,36));
- turnText=txt("",13,WHITE);root.addView(turnText,new LinearLayout.LayoutParams(-1,28));dice=new Dice();root.addView(dice,new LinearLayout.LayoutParams(-1,84));status=txt("Lanzá el dado para atacar.",13,MUTED);root.addView(status,new LinearLayout.LayoutParams(-1,32));roll=btn("LANZAR DADO");root.addView(roll,new LinearLayout.LayoutParams(-1,52));roll.setOnClickListener(v->attack(false));Button back=btn("VOLVER AL MENÚ");back.setTextSize(12);back.setBackground(bg(0xFF2A303B,10));LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,38);bp.topMargin=5;root.addView(back,bp);back.setOnClickListener(v->{h.removeCallbacksAndMessages(null);stopMusic();menu();});refresh();turnUi();}
- void refresh(){heart1.setHp(hp1);heart2.setHp(hp2);}
- void turnUi(){boolean one=turn%2==0;turnText.setText(mode==1?(one?"TU TURNO":"TURNO DE LA CPU"):"TURNO DEL JUGADOR "+(one?"1":"2"));roll.setText(mode==1?(one?"LANZAR DADO":"LA CPU ESTÁ POR LANZAR"):(one?"JUGADOR 1 · LANZAR":"JUGADOR 2 · LANZAR"));roll.setBackground(bg(one?0xFF3D628A:0xFF895638,12));}
- void attack(boolean cpu){if(busy||done)return;busy=true;roll.setEnabled(false);roll.setAlpha(.55f);face=1+rng.nextInt(6);dice.throwDice(face);status.setText(cpu?"LA CPU LANZA...":"EL DADO ESTÁ GIRANDO...");h.postDelayed(()->{if(turn%2==0){hp2=Math.max(0,hp2-face);pirate.hit();status.setText("¡"+face+" DE DAÑO AL PIRATA!");}else{hp1=Math.max(0,hp1-face);ninja.hit();status.setText("¡"+face+" DE DAÑO AL NINJA!");}refresh();tone(false);try{if(tts!=null)tts.speak("Aagh!",TextToSpeech.QUEUE_FLUSH,null,"hit");}catch(Exception e){}
- if(hp1==0||hp2==0){done=true;boolean win=hp2==0;if(win)ninja.win();else pirate.win();h.postDelayed(()->new AlertDialog.Builder(this).setTitle(win?(mode==1?"¡VICTORIA!":"GANA JUGADOR 1"):(mode==1?"GANA LA CPU":"GANA JUGADOR 2")).setMessage("La pelea terminó.").setCancelable(false).setPositiveButton("REVANCHA",(d,w)->start()).setNegativeButton("MENÚ",(d,w)->{stopMusic();menu();}).show(),1100);return;}
- h.postDelayed(()->{turn++;busy=false;turnUi();roll.setEnabled(true);roll.setAlpha(1);status.setText("Siguiente ataque.");if(mode==1&&turn%2==1)h.postDelayed(()->attack(true),650);},1900);
- },850);}
- void tone(boolean bell){new Thread(()->{AudioTrack a=null;try{int rate=22050,n=bell?rate:rate/6;short[] d=new short[n];double f=bell?520+rng.nextInt(3)*65:170;for(int i=0;i<n;i++){double t=(double)i/rate,e=bell?Math.exp(-4*t)*(1-Math.exp(-60*t)):Math.exp(-13*t);double w=Math.sin(2*Math.PI*(bell?f:170-100*t)*t)+(bell?.3*Math.sin(2*Math.PI*f*2.7*t):0);d[i]=(short)(w*e*(bell?1600:3500));}a=new AudioTrack(AudioManager.STREAM_MUSIC,rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,n*2,AudioTrack.MODE_STATIC);a.write(d,0,n);a.play();Thread.sleep(bell?1050:200);}catch(Exception e){}finally{if(a!=null)a.release();}}).start();}
- void stopMusic(){ambient=false;h.removeCallbacks(bells);}
- @Override protected void onDestroy(){stopMusic();h.removeCallbacksAndMessages(null);if(tts!=null){tts.stop();tts.shutdown();}super.onDestroy();}
- class Arena extends LinearLayout{
-  Paint p=new Paint();
-  Arena(){super(MainActivity.this);setWillNotDraw(false);}
-  protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),hh=getHeight();p.setColor(0xFF202936);for(int i=0;i<9;i++){float x=(i+1)*w/10f;c.drawRect(x,hh*.91f,x+2,hh*.94f,p);}p.setColor(0xFF303B49);for(int i=0;i<8;i++){float x=i*w/8f;c.drawRect(x,hh*.965f,x+w/16f,hh*.98f,p);}p.setColor(0xFF354253);c.drawRect(w*.08f,hh*.08f,w*.12f,hh*.085f,p);c.drawRect(w*.88f,hh*.08f,w*.92f,hh*.085f,p);}
- }
- class Fighter extends View{
- Paint p=new Paint();int type;float shake;boolean winner;
- String[] n={".....KKKKKK.....","....KBBBBBBK....","...KBBBBBBBBK...","...KSSSSSSSSK...","..KSSSSSSSSSSK..","..KSSSSSSSSSSK..","...KSSSSSSSSK...","....KKKKKKKK....",".....KRRRRK.....","...KKKRRRRKKK...","..KGGKKRRKKGGK..",".KKGGGKKKKGGGK..","KGGGGGKKKKGGGGK.","..KKKKKKKKKKKK..","...KNNNNNNNNK...","...KNNNNNNNNK...","..KKNNNNNNNNKK..",".KNNKK....KKNNK.","KNNK........KNNK","KKK..........KKK"};
- String[] q={".....KKKKKK.....","...KKYYYYYYKK...","..KYYYYYYYYYYK..","..KSSSSSSSSSSK..",".KSSSSSSSSSSSSK.",".KSSSSSSSSSSSSK.","..KSSSSSSSSSSK..","...KKKKKKKKKK...","....KRRRRRRK....","...KKRRRRRRKK...","..KRRRRRRRRRRK..",".KRRKKRRRRKKRRK.","KRRRRKKKKKKRRRRK","..KKKKKKKKKKKK..","...KBBBBBBBBK...","...KBBBBBBBBK...","..KKBBBBBBBBKK..",".KBBKK....KKBBK.","KBBK........KBBK","KKK..........KKK"};
- Fighter(int t){super(MainActivity.this);type=t;}
- void hit(){ValueAnimator a=ValueAnimator.ofFloat(0,1);a.setDuration(420);a.addUpdateListener(v->{float f=(float)v.getAnimatedValue();shake=(float)Math.sin(f*38)*(1-f)*8;invalidate();});a.start();}
- void win(){winner=true;ValueAnimator a=ValueAnimator.ofFloat(0,1);a.setDuration(700);a.addUpdateListener(v->{shake=(float)Math.sin((float)v.getAnimatedValue()*Math.PI*4)*5;invalidate();});a.start();}
- protected void onDraw(Canvas c){super.onDraw(c);float u=Math.min(getWidth()/18f,getHeight()/22f),x=(getWidth()-u*16)/2,y=(getHeight()-u*20)/2;c.save();c.translate(shake,0);p.setAntiAlias(false);p.setColor(0xFF343D4A);c.drawRect(getWidth()*.2f,getHeight()*.9f,getWidth()*.8f,getHeight()*.93f,p);String[] art=type==0?n:q;for(int r=0;r<20;r++)for(int k=0;k<16;k++){char z=art[r].charAt(k);if(z=='.')continue;int color=z=='K'?0xFF080B10:z=='B'?0xFF41658D:z=='S'?0xFFC98F70:z=='R'?0xFF9B3F45:z=='G'?0xFF263C59:z=='N'?0xFF182433:z=='Y'?0xFFE4B94F:0;p.setColor(color);c.drawRect(x+k*u,y+r*u,x+(k+1)*u+.4f,y+(r+1)*u+.4f,p);}p.setColor(0xFF11151C);c.drawRect(x+u*5,y+u*5,x+u*6,y+u*6,p);c.drawRect(x+u*10,y+u*5,x+u*11,y+u*6,p);
- // Character-specific pixel equipment and highlights.
- if(type==0){p.setColor(0xFF101820);c.drawRect(x+u*1,y+u*10,x+u*3,y+u*12,p);p.setColor(0xFFD7E7F4);c.drawRect(x+u*1,y+u*9,x+u*2,y+u*10,p);c.drawRect(x+u*2,y+u*8,x+u*3,y+u*9,p);p.setColor(0xFFB9CBDC);c.drawRect(x+u*2,y+u*7,x+u*3,y+u*8,p);p.setColor(0xFFE4C27A);c.drawRect(x+u*3,y+u*12,x+u*5,y+u*13,p);p.setColor(0xFF6F9BC6);c.drawRect(x+u*7,y+u*10,x+u*9,y+u*11,p);}
- else{p.setColor(0xFF171923);c.drawRect(x+u*3,y+u*1,x+u*13,y+u*2,p);c.drawRect(x+u*4,y,x+u*12,y+u,p);p.setColor(0xFFE5B85D);c.drawRect(x+u*5,y+u*2,x+u*11,y+u*3,p);p.setColor(0xFFDFE7E8);c.drawRect(x+u*13,y+u*10,x+u*14,y+u*9,p);c.drawRect(x+u*14,y+u*8,x+u*15,y+u*9,p);p.setColor(0xFFE4B85F);c.drawRect(x+u*7,y+u*12,x+u*9,y+u*13,p);p.setColor(0xFF6D91B6);c.drawRect(x+u*4,y+u*8,x+u*5,y+u*9,p);}
- if(winner){p.setColor(0xFFFFD36D);p.setTextSize(u*2);p.setTypeface(Typeface.DEFAULT_BOLD);c.drawText("★",x+u*6,y-u,p);}c.restore();}
- }
- class Hearts extends View{Paint p=new Paint();int hp=10;Hearts(){super(MainActivity.this);}void setHp(int n){hp=n;invalidate();}protected void onDraw(Canvas c){float u=Math.min(getWidth()/88f,3.2f),g=u*.65f,total=10*(u*7+g)-g,x=(getWidth()-total)/2,y=(getHeight()-u*5)/2;int[][] b={{0,1,1,0,1,1,0},{1,1,1,1,1,1,1},{1,1,1,1,1,1,1},{0,1,1,1,1,1,0},{0,0,1,1,1,0,0}};for(int i=0;i<10;i++)for(int r=0;r<5;r++)for(int k=0;k<7;k++)if(b[r][k]==1){float xx=x+i*(u*7+g)+k*u,yy=y+r*u;p.setColor(0xFF05070B);c.drawRect(xx-.5f,yy-.5f,xx+u+.5f,yy+u+.5f,p);p.setColor(i<hp?0xFFE94F63:0xFF46505F);c.drawRect(xx+.4f,yy+.4f,xx+u-.4f,yy+u-.4f,p);}}}
- class Dice extends View{Paint p=new Paint();int value=1;Dice(){super(MainActivity.this);}void throwDice(int v){value=v;setTranslationY(-240);setRotation(-25);setScaleX(.75f);setScaleY(.75f);animate().translationY(0).rotationBy(745).scaleX(1).scaleY(1).setDuration(820).setInterpolator(new android.view.animation.BounceInterpolator()).withEndAction(this::invalidate).start();invalidate();}
- protected void onDraw(Canvas c){float s=Math.min(66,getHeight()-10),x=(getWidth()-s)/2,y=(getHeight()-s)/2;p.setColor(0xFF080B10);c.drawRect(x-3,y-3,x+s+3,y+s+3,p);p.setColor(0xFFF1EEE6);c.drawRect(x,y,x+s,y+s,p);p.setColor(0xFF202936);float a=s*.25f,b=s*.5f,d=s*.75f,r=s*.065f;float[][] dots={{b,b},{a,a},{d,d},{d,a},{a,d},{a,b},{d,b}};int[][] map={{0},{1,2},{0,1,2},{1,2,3,4},{0,1,2,3,4},{1,2,3,4,5,6}};for(int i:map[value-1])c.drawRect(x+dots[i][0]-r,y+dots[i][1]-r,x+dots[i][0]+r,y+dots[i][1]+r,p);}}
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.os.Handler;
+import android.graphics.*;
+import android.view.*;
+import java.util.Random;
+
+public class MainActivity extends Activity {
+    @Override public void onCreate(Bundle b){super.onCreate(b);getWindow().setStatusBarColor(Color.rgb(12,18,35));getWindow().setNavigationBarColor(Color.rgb(12,18,35));setContentView(new Game());}
+    class Game extends View {
+        final int W=360,H=640;
+        final Handler handler=new Handler();
+        final Random random=new Random();
+        final Paint p=new Paint();
+        final float[][] platforms={{0,530,360,18},{28,440,112,12},{151,355,100,12},{38,270,104,12},{172,190,104,12},{258,130,92,12}};
+        final float[][] coinStart={{80,412},{188,327},{91,242},{218,162},{306,101},{35,494},{244,404},{154,300}};
+        boolean[] coins=new boolean[8];
+        float px=20,py=496,vx=0,vy=0;
+        boolean left,right,jumpHeld,onGround=false;
+        int collected=0,mode=0,die=0;
+        long last=0,rollAt=0;
+        float dieSpin=0;
+        String message="¡Juntá las 8 monedas y encontrá al mago!";
+        float scale=1,ox=0,oy=0;
+        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);}
+        void reset(){px=20;py=496;vx=vy=0;collected=0;coins=new boolean[8];mode=0;die=0;message="¡Juntá las 8 monedas y encontrá al mago!";last=0;invalidate();}
+        void color(int c){p.setColor(c);p.setStyle(Paint.Style.FILL);p.setStrokeWidth(1);p.setTypeface(Typeface.create("monospace",Typeface.BOLD));}
+        void rect(Canvas c,float x,float y,float w,float h,int col){color(col);c.drawRect(x,y,x+w,y+h,p);}
+        void text(Canvas c,String s,float x,float y,int size,int col){color(col);p.setTextSize(size);p.setTextAlign(Paint.Align.LEFT);c.drawText(s,x,y,p);}
+        void centered(Canvas c,String s,float x,float y,int size,int col){color(col);p.setTextSize(size);p.setTextAlign(Paint.Align.CENTER);c.drawText(s,x,y,p);}
+        @Override protected void onDraw(Canvas real){
+            super.onDraw(real);float sx=getWidth()/(float)W,sy=getHeight()/(float)H;scale=Math.min(sx,sy);ox=(getWidth()-W*scale)/2;oy=(getHeight()-H*scale)/2;
+            real.drawColor(Color.rgb(8,13,27));real.save();real.translate(ox,oy);real.scale(scale,scale);
+            long now=System.currentTimeMillis();if(last==0)last=now;float dt=Math.min(.035f,(now-last)/1000f);last=now;
+            if(mode==0)update(dt);
+            drawWorld(real);
+            if(mode==1||mode==2)drawEnd(real);
+            real.restore();if(mode==0)postInvalidateDelayed(16);
+        }
+        void update(float dt){
+            float speed=left?-175:right?175:0;vx=speed;
+            if(jumpHeld&&onGround){vy=-465;onGround=false;}
+            vy+=1120*dt;float oldBottom=py+30;px+=vx*dt;px=Math.max(2,Math.min(336,px));py+=vy*dt;onGround=false;
+            for(float[] a:platforms){if(vy>=0&&oldBottom<=a[1]+2&&py+30>=a[1]&&py+30<=a[1]+20&&px+20>a[0]&&px<a[2]){py=a[1]-30;vy=0;onGround=true;}}
+            if(py>550){px=20;py=496;vy=0;message="¡Cuidado! Volvé a intentarlo.";}
+            for(int i=0;i<coins.length;i++)if(!coins[i]){float dx=px+10-coinStart[i][0],dy=py+13-coinStart[i][1];if(dx*dx+dy*dy<24*24){coins[i]=true;collected++;message="¡Moneda! "+collected+"/8";}}
+            if(px+22>286&&px<330&&py<116&&py+30>72){if(collected>=8){mode=3;rollAt=System.currentTimeMillis();die=1+random.nextInt(6);dieSpin=0;}else message="Te faltan "+(8-collected)+" monedas.";}
+            if(mode==3){dieSpin+=dt*12;if(System.currentTimeMillis()-rollAt>1550){mode=die>=4?1:2;message=die>=4?"¡EL DESTINO TE SONRÍE!":"¡MALA SUERTE!";}}
+        }
+        void drawWorld(Canvas c){
+            // twilight sky and distant pixel mountains
+            rect(c,0,0,W,H,0xFF101A32);for(int i=0;i<28;i++){float x=(i*47+13)%360,y=(i*83+19)%330;rect(c,x,y,2,2,0xFF9AA9C8);}
+            rect(c,18,56,2,2,0xFFFFE6A0);rect(c,35,86,2,2,0xFFFFE6A0);rect(c,332,46,3,3,0xFFFFE6A0);
+            rect(c,0,505,360,135,0xFF192B39);rect(c,0,530,360,110,0xFF263B45);
+            for(int i=0;i<12;i++){rect(c,i*33,548+(i%3)*18,17,3,0xFF304C51);rect(c,i*33+8,580+(i%2)*15,8,3,0xFF172D38);}
+            // platforms with thick dark pixel outlines
+            for(int i=0;i<platforms.length;i++){float[] a=platforms[i];rect(c,a[0]-3,a[1]-3,a[2]-a[0]+6,a[3]+6,0xFF101725);rect(c,a[0],a[1],a[2]-a[0],a[3],0xFF8B5D48);rect(c,a[0],a[1],a[2]-a[0],4,0xFF76B66A);for(float x=a[0]+8;x<a[2]-5;x+=19)rect(c,x,a[1]+6,7,3,0xFFB47B50);}
+            // magical gate and wizard perch
+            rect(c,270,82,72,48,0xFF11172B);rect(c,275,87,62,43,0xFF49336D);rect(c,282,93,48,37,0xFF7352A0);rect(c,288,99,36,31,0xFF172039);
+            // wizard sprite
+            rect(c,296,57,18,5,0xFF080D1B);rect(c,291,61,28,5,0xFF17132C);rect(c,299,49,13,12,0xFF17132C);rect(c,301,51,9,8,0xFFE9B98E);rect(c,298,49,14,4,0xFF34245C);rect(c,294,45,20,5,0xFF6B4CA0);rect(c,302,37,5,8,0xFF6B4CA0);rect(c,305,33,5,6,0xFFFFD76A);rect(c,296,65,20,18,0xFF46317A);rect(c,291,68,7,17,0xFF2D2356);rect(c,314,67,7,18,0xFF2D2356);rect(c,300,70,4,3,0xFFFFD76A);rect(c,309,70,4,3,0xFFFFD76A);rect(c,319,62,4,24,0xFF8D6CC2);rect(c,316,58,10,7,0xFFFFD76A);
+            // coin counter + title strip
+            rect(c,10,10,340,34,0xFF080F20);rect(c,12,12,336,30,0xFF26324B);text(c,"MONEDAS",22,32,13,0xFFFFE7A3);text(c,collected+"/8",104,32,16,0xFFFFD65C);text(c,"LLEGÁ AL MAGO",188,32,12,0xFFD7DDF0);
+            // coins
+            for(int i=0;i<coins.length;i++)if(!coins[i]){float x=coinStart[i][0],y=coinStart[i][1];rect(c,x-6,y-8,12,17,0xFF6B431E);rect(c,x-4,y-9,8,17,0xFFFFD34F);rect(c,x-2,y-6,3,11,0xFFFFF0A0);rect(c,x+3,y-4,2,7,0xFFDB8A2F);}
+            // player shadow and pixel adventurer
+            rect(c,px+2,py+29,20,4,0x66060B14);
+            rect(c,px+5,py,12,5,0xFF101522);rect(c,px+3,py+4,16,11,0xFF245B72);rect(c,px+5,py+5,12,8,0xFF38A2A0);rect(c,px+5,py+7,3,2,0xFF101522);rect(c,px+13,py+7,3,2,0xFF101522);rect(c,px+7,py+15,8,7,0xFFB86E4B);rect(c,px+3,py+20,16,7,0xFF27334C);rect(c,px+2,py+26,8,4,0xFF111827);rect(c,px+13,py+26,8,4,0xFF111827);rect(c,px,py+12,4,10,0xFF38A2A0);rect(c,px+18,py+12,4,10,0xFF38A2A0);
+            // controls panel
+            rect(c,10,574,340,56,0xFF080F20);rect(c,13,577,334,50,0xFF26324B);
+            button(c,22,584,72,38,"◀");button(c,103,584,72,38,"▶");button(c,258,580,78,44,"SALTAR");
+            if(mode==3){rect(c,0,0,360,640,0xCC080D1C);centered(c,"EL MAGO LANZA EL DADO...",180,240,18,0xFFFFE7A3);drawDie(c,180,330,dieSpin);}
+        }
+        void button(Canvas c,float x,float y,float w,float h,String label){rect(c,x,y+4,w,h,0xFF090F1D);rect(c,x,y,w,h,0xFF526C91);rect(c,x+3,y+3,w-6,h-7,0xFF344A6B);centered(c,label,x+w/2,y+h/2+6,label.length()>3?12:25,0xFFF7F1E4);}
+        void drawDie(Canvas c,float cx,float cy,float rot){c.save();c.rotate((float)Math.sin(rot)*22,cx,cy);rect(c,cx-34,cy-34,68,68,0xFF080B13);rect(c,cx-30,cy-30,60,60,0xFFFFF2D8);int[][] dots={{1,0,0,0,1,0,0},{0,0,0,0,0,0,0},{0,0,1,0,0,0,0},{0,0,0,1,0,0,0},{0,0,0,0,1,0,0},{0,0,0,0,0,0,0},{0,0,0,0,0,0,0}};int[][] pos={{0,0},{-13,-13},{13,13},{13,-13},{-13,13},{-13,0},{13,0}};int[][] map={{0},{1,4},{1,0,4},{1,2,3,4},{1,2,3,4,0},{1,2,3,4,5,6}};for(int i:map[die-1])rect(c,cx+pos[i][0]-4,cy+pos[i][1]-4,8,8,0xFF202B43);c.restore();}
+        void drawEnd(Canvas c){rect(c,0,0,360,640,0xDD080D1C);if(mode==1){centered(c,"¡GANASTE!",180,240,32,0xFFFFD45C);centered(c,"El mago te deja pasar.",180,273,15,0xFFF4EBD8);}else if(mode==2){centered(c,"¡EL MAGO TE REINICIA!",180,238,23,0xFFFF9B83);centered(c,"Salió "+die+". La aventura vuelve al inicio.",180,270,13,0xFFF4EBD8);}centered(c,"RESULTADO DEL DADO",180,322,13,0xFFBFC9E0);drawDie(c,180,380,0);centered(c,""+die,180,386,25,0xFF202B43);button(c,95,465,170,48,"JUGAR OTRA VEZ");}
+        @Override public boolean onTouchEvent(android.view.MotionEvent e){float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;int a=e.getActionMasked();if(mode==1||mode==2){if(a==MotionEvent.ACTION_UP){if(y>450)reset();}return true;}if(mode==3)return true;
+            if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){left=y>570&&x<98;right=y>570&&x>=98&&x<190;jumpHeld=y>570&&x>240;return true;}
+            if(a==MotionEvent.ACTION_UP){left=right=jumpHeld=false;if(y>570&&x>240&&onGround){vy=-465;onGround=false;}return true;}return true;}
+    }
 }
