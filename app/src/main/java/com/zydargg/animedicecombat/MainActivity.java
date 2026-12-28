@@ -40,7 +40,6 @@ public class MainActivity extends Activity {
             real.restore();if(mode==0||mode==3)postInvalidateDelayed(16);
         }
         void update(float dt){
-            if(mode==3){dieSpin+=dt*12;if(System.currentTimeMillis()-rollAt>1550){mode=die>=4?1:2;message=die>=4?"¡EL DESTINO TE SONRÍE!":"¡MALA SUERTE!";}return;}
             float speed=left?-175:right?175:0;vx=speed;
             if(jumpHeld&&onGround){vy=-465;onGround=false;}
             vy+=1120*dt;float oldBottom=py+30;px+=vx*dt;px=Math.max(2,Math.min(336,px));py+=vy*dt;onGround=false;
@@ -48,7 +47,6 @@ public class MainActivity extends Activity {
             if(py>550){px=20;py=496;vy=0;message="¡Cuidado! Volvé a intentarlo.";}
             for(int i=0;i<coins.length;i++)if(!coins[i]){float dx=px+10-coinStart[i][0],dy=py+13-coinStart[i][1];if(dx*dx+dy*dy<24*24){coins[i]=true;collected++;message="¡Moneda! "+collected+"/8";}}
             if(px+22>286&&px<330&&py<116&&py+30>72){if(collected>=8){mode=3;rollAt=System.currentTimeMillis();die=1+random.nextInt(6);dieSpin=0;}else message="Te faltan "+(8-collected)+" monedas.";}
-            if(mode==3){dieSpin+=dt*12;if(System.currentTimeMillis()-rollAt>1550){mode=die>=4?1:2;message=die>=4?"¡EL DESTINO TE SONRÍE!":"¡MALA SUERTE!";}}
         }
         void drawWorld(Canvas c){
             // twilight sky and distant pixel mountains
