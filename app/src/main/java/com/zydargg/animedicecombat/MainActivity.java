@@ -70,6 +70,7 @@ public class MainActivity extends Activity {
     }
     void battle(){
         base("ARENA  /  COMBATE");
+        root.setBackground(new PixelArena());
         LinearLayout fighters=new LinearLayout(this);fighters.setOrientation(0);
         fighters.setGravity(Gravity.CENTER);root.addView(fighters,new LinearLayout.LayoutParams(-1,0,1));
         LinearLayout left=new LinearLayout(this);left.setOrientation(1);left.setGravity(Gravity.CENTER);
@@ -161,6 +162,44 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy(){ambient=false;handler.removeCallbacksAndMessages(null);if(voice!=null){voice.stop();voice.shutdown();}super.onDestroy();}
 
+
+    // Hand-built pixel-art stage: moon, pagoda, torii, lanterns, petals and tiled floor.
+    class PixelArena extends android.graphics.drawable.Drawable {
+        final Paint q=new Paint();
+        void rect(Canvas c,int color,float l,float t,float r,float b){q.setColor(color);q.setStyle(Paint.Style.FILL);c.drawRect(l,t,r,b,q);}
+        void poly(Canvas c,int color,float... a){Path p=new Path();p.moveTo(a[0],a[1]);for(int i=2;i<a.length;i+=2)p.lineTo(a[i],a[i+1]);p.close();q.setColor(color);c.drawPath(p,q);}
+        @Override public void draw(Canvas c){
+            android.graphics.Rect b=getBounds();float w=b.width(),h=b.height();c.save();c.scale(w/360f,h/760f);q.setAntiAlias(false);
+            rect(c,0xFF090B19,0,0,360,760);
+            rect(c,0xFF322B59,224,72,302,150);rect(c,0xFF75618C,238,60,292,166);
+            rect(c,0xFFB8A5BD,248,76,280,142);rect(c,0xFF82739D,232,94,300,154);
+            rect(c,0xFF1A1734,0,88,92,118);rect(c,0xFF241A43,22,70,112,101);
+            rect(c,0xFF21183D,270,174,360,207);rect(c,0xFF2B1B48,302,150,360,184);
+            poly(c,0xFF17162D,102,278,180,210,258,278,238,286,122,286);
+            rect(c,0xFF17162D,128,278,232,380);
+            poly(c,0xFF302044,94,286,180,250,266,286,251,295,109,295);
+            rect(c,0xFF241A38,143,298,217,380);
+            for(int y=315;y<370;y+=20)for(int x=151;x<210;x+=18)rect(c,0xFF72506A,x,y,x+8,y+9);
+            rect(c,0xFF5B263E,38,340,47,490);rect(c,0xFF5B263E,93,340,102,490);
+            rect(c,0xFF7B304A,25,328,110,342);rect(c,0xFF7B304A,31,316,104,327);
+            rect(c,0xFF5B263E,252,364,260,490);rect(c,0xFF5B263E,318,364,326,490);
+            rect(c,0xFF7B304A,241,352,337,366);rect(c,0xFF7B304A,249,340,329,351);
+            rect(c,0xFF3D3049,12,470,52,540);rect(c,0xFFFFB65E,20,480,44,525);
+            rect(c,0xFFFFE3A0,25,485,39,519);rect(c,0xFF3D3049,308,470,348,540);
+            rect(c,0xFFFFB65E,316,480,340,525);rect(c,0xFFFFE3A0,321,485,335,519);
+            int[][] petals={{12,90},{48,182},{86,128},{124,194},{285,110},{330,246},{22,268},{300,300},{160,88},{342,410},{68,410},{276,460}};
+            for(int[] a:petals){rect(c,0xFF9B4F83,a[0],a[1],a[0]+7,a[1]+5);rect(c,0xFFE18AB8,a[0]+2,a[1]-3,a[0]+6,a[1]+2);}
+            poly(c,0xFF17192B,0,520,360,520,360,760,0,760);
+            for(int y=545;y<760;y+=28){rect(c,0xFF35304A,0,y,360,y+2);}
+            for(int x=0;x<360;x+=45)rect(c,0xFF35304A,x,520,x+2,760);
+            poly(c,0xFF28253C,0,585,360,585,360,602,0,602);
+            rect(c,0xFF060913,0,516,360,523);
+            c.restore();
+        }
+        @Override public void setAlpha(int a){}
+        @Override public void setColorFilter(android.graphics.ColorFilter f){}
+        @Override public int getOpacity(){return android.graphics.PixelFormat.OPAQUE;}
+    }
     class HeartBar extends View{
         Paint p=new Paint();int hp=10;
         HeartBar(Activity a){super(a);}
