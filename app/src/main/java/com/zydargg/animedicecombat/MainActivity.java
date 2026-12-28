@@ -34,10 +34,10 @@ public class MainActivity extends Activity {
             super.onDraw(real);float sx=getWidth()/(float)W,sy=getHeight()/(float)H;scale=Math.min(sx,sy);ox=(getWidth()-W*scale)/2;oy=(getHeight()-H*scale)/2;
             real.drawColor(Color.rgb(8,13,27));real.save();real.translate(ox,oy);real.scale(scale,scale);
             long now=System.currentTimeMillis();if(last==0)last=now;float dt=Math.min(.035f,(now-last)/1000f);last=now;
-            if(mode==0||mode==3)update(dt);
+            if(mode==0||mode==2||mode==3)update(dt);
             drawWorld(real);
             if(mode==1||mode==2)drawEnd(real);
-            real.restore();if(mode==0||mode==3)postInvalidateDelayed(16);
+            real.restore();if(mode==0||mode==2||mode==3)postInvalidateDelayed(16);
         }
         void update(float dt){
             float speed=left?-175:right?175:0;vx=speed;
