@@ -4,10 +4,8 @@ import android.app.*;
 import android.os.*;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
-import android.media.AudioFormat;
-import android.media.AudioManager;
-import android.media.AudioTrack;
-import android.animation.ValueAnimator;
+import android.media.*;
+import android.animation.*;
 import android.speech.tts.TextToSpeech;
 import android.view.*;
 import android.widget.*;
@@ -16,235 +14,268 @@ import java.util.*;
 public class MainActivity extends Activity {
     int hp1=10,hp2=10,turn=0,mode=1;
     final Random random=new Random();
+    final Handler handler=new Handler();
     LinearLayout root;
-    TextView status,leftHp,rightHp,die;
+    TextView status;
     Button rollButton;
-    Handler handler=new Handler();
-    boolean waiting=false,finished=false;
-    final int dark=Color.rgb(22,18,38), pink=Color.rgb(255,125,185);
-    int hair1,hair2,outfit1,outfit2,skin1,skin2;
-    AnimeFighterView fighter1View,fighter2View;
+    DiceView die;
+    FighterView fighter1,fighter2;
+    HeartBar hearts1,hearts2;
     TextToSpeech voice;
+    boolean waiting=false,finished=false,ambient=true;
+    final int BG=0xFF090D18, PANEL=0xFF111A2A, TEXT=0xFFE8EAF2, MUTED=0xFF8994A8;
+    final Runnable bellLoop=new Runnable(){public void run(){if(ambient){playBell();handler.postDelayed(this,3400);}}};
 
     public void onCreate(Bundle b){
         super.onCreate(b);
-        getWindow().setStatusBarColor(dark);
-        getWindow().setNavigationBarColor(dark);
-        voice=new TextToSpeech(this,status->{if(status==TextToSpeech.SUCCESS)voice.setLanguage(Locale.US);});
+        getWindow().setStatusBarColor(BG);getWindow().setNavigationBarColor(BG);
+        getWindow().getDecorView().setSystemUiVisibility(0);
+        voice=new TextToSpeech(this,s->{if(s==TextToSpeech.SUCCESS)voice.setLanguage(Locale.US);});
         menu();
     }
-    GradientDrawable bg(int color,int radius){
-        GradientDrawable d=new GradientDrawable(); d.setColor(color); d.setCornerRadius(radius); return d;
+    GradientDrawable shape(int color,int radius){
+        GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;
     }
-    TextView txt(String s,int size,int color){
-        TextView t=new TextView(this); t.setText(s); t.setTextSize(size);
-        t.setTextColor(color); t.setGravity(Gravity.CENTER); t.setPadding(5,7,5,7); return t;
+    TextView label(String s,int size,int color){
+        TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);
+        t.setGravity(Gravity.CENTER);t.setPadding(4,4,4,4);return t;
     }
-    Button btn(String s,int color){
-        Button b=new Button(this); b.setText(s); b.setTextColor(Color.WHITE);
-        b.setTextSize(16); b.setAllCaps(false); b.setBackground(bg(color,24)); return b;
+    Button button(String s){
+        Button b=new Button(this);b.setText(s);b.setTextColor(0xFFF1F4FA);b.setTextSize(15);
+        b.setAllCaps(false);b.setBackground(shape(0xFF26344B,18));return b;
     }
     void base(String title){
-        root=new LinearLayout(this); root.setOrientation(1); root.setGravity(Gravity.CENTER);
-        root.setPadding(14,12,14,12);
-        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{Color.rgb(28,20,48),Color.rgb(78,35,75),Color.rgb(22,18,38)}));
-        setContentView(root);
-        root.addView(txt("🌸 "+title+" 🌸",24,Color.WHITE));
+        root=new LinearLayout(this);root.setOrientation(1);root.setGravity(Gravity.CENTER);
+        root.setPadding(12,8,12,10);root.setBackgroundColor(BG);setContentView(root);
+        TextView heading=label(title,19,0xFFD6D9E5);heading.setTypeface(Typeface.create("sans-serif-condensed",Typeface.BOLD));
+        root.addView(heading,new LinearLayout.LayoutParams(-1,42));
     }
     void menu(){
-        base("ANIME DICE COMBAT");
-        root.addView(txt("DOS DESTINOS. UN DADO. UNA BATALLA.",13,0xFFFFC9E4));
-        root.addView(txt("Elegí cómo querés combatir",18,Color.WHITE));
-        Button solo=btn("⚔  Un jugador vs CPU",0xFF9C477F);
-        root.addView(solo,new LinearLayout.LayoutParams(-1,-2));
-        solo.setOnClickListener(v->{mode=1;start();});
-        Button duo=btn("⚔  Dos jugadores",0xFF315FA8);
-        root.addView(duo,new LinearLayout.LayoutParams(-1,-2));
+        ambient=false;handler.removeCallbacks(bellLoop);
+        base("D I C E   C O M B A T");
+        root.addView(label("DOS GUERREROS  /  UN DESTINO",13,MUTED));
+        TextView emblem=label("⚔",70,0xFF657C9F);root.addView(emblem,new LinearLayout.LayoutParams(-1,0,1));
+        root.addView(label("Elegí tu combate",20,TEXT));
+        Button solo=button("UN JUGADOR  ·  VS CPU");
+        root.addView(solo,new LinearLayout.LayoutParams(-1,58));solo.setOnClickListener(v->{mode=1;start();});
+        Button duo=button("DOS JUGADORES");
+        LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(-1,58);dp.topMargin=10;root.addView(duo,dp);
         duo.setOnClickListener(v->{mode=2;start();});
-        root.addView(txt("10 HP por luchador · Daño aleatorio de 1 a 6",14,0xFFE8D8EA));
+        root.addView(label("10 corazones  ·  Dado de seis caras",12,MUTED));
     }
-    int randomColor(){return Color.rgb(70+random.nextInt(186),55+random.nextInt(180),80+random.nextInt(170));}
     void start(){
         hp1=hp2=10;turn=0;waiting=false;finished=false;
-        hair1=randomColor();hair2=randomColor();
-        outfit1=randomColor();outfit2=randomColor();
-        skin1=0xFFFFD7BD;skin2=0xFFEFC09F;
+        ambient=true;handler.removeCallbacks(bellLoop);handler.postDelayed(bellLoop,900);
         battle();
     }
     void battle(){
-        base("ARENA DE COMBATE");
-        root.addView(txt("✿       🌸       ✿       🌸       ✿",20,pink));
-        LinearLayout row=new LinearLayout(this); row.setOrientation(0); row.setGravity(Gravity.CENTER);
-        root.addView(row,new LinearLayout.LayoutParams(-1,0,1));
-        LinearLayout a=new LinearLayout(this);a.setOrientation(1);a.setGravity(Gravity.CENTER);
-        a.setPadding(4,6,4,6);a.setBackground(bg(0x554D2B59,20));
-        LinearLayout b=new LinearLayout(this);b.setOrientation(1);b.setGravity(Gravity.CENTER);
-        b.setPadding(4,6,4,6);b.setBackground(bg(0x554D2B59,20));
-        row.addView(a,new LinearLayout.LayoutParams(0,-1,1));
-        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-1,1);bp.leftMargin=8;row.addView(b,bp);
-        leftHp=txt("❤️ 10 / 10 HP",17,0xFFFFC0D9);a.addView(leftHp);
-        fighter1View=new AnimeFighterView(this,hair1,outfit1,skin1,0);
-        a.addView(fighter1View,new LinearLayout.LayoutParams(-1,0,1));
-        rightHp=txt("❤️ 10 / 10 HP",17,0xFFFFC0D9);b.addView(rightHp);
-        fighter2View=new AnimeFighterView(this,hair2,outfit2,skin2,1);
-        b.addView(fighter2View,new LinearLayout.LayoutParams(-1,0,1));
-        die=txt("🎲  ?",38,Color.WHITE);root.addView(die);
-        status=txt("Tu turno: tirá el dado",16,Color.WHITE);root.addView(status);
-        rollButton=btn("🎲  TIRAR EL DADO",0xFFB13F83);
-        root.addView(rollButton,new LinearLayout.LayoutParams(-1,-2));
-        rollButton.setOnClickListener(v->roll(false));
-        Button back=btn("Volver al menú",0xFF51445F);
-        root.addView(back,new LinearLayout.LayoutParams(-1,-2));
-        back.setOnClickListener(v->{handler.removeCallbacksAndMessages(null);menu();});
-        updateTurnButton();
+        base("ARENA  /  COMBATE");
+        LinearLayout fighters=new LinearLayout(this);fighters.setOrientation(0);
+        fighters.setGravity(Gravity.CENTER);root.addView(fighters,new LinearLayout.LayoutParams(-1,0,1));
+        LinearLayout left=new LinearLayout(this);left.setOrientation(1);left.setGravity(Gravity.CENTER);
+        LinearLayout right=new LinearLayout(this);right.setOrientation(1);right.setGravity(Gravity.CENTER);
+        fighters.addView(left,new LinearLayout.LayoutParams(0,-1,1));
+        fighters.addView(right,new LinearLayout.LayoutParams(0,-1,1));
+        fighter1=new FighterView(this,0);fighter2=new FighterView(this,1);
+        left.addView(label("SHINOBI",13,0xFF8CA7D1));
+        left.addView(fighter1,new LinearLayout.LayoutParams(-1,0,1));
+        hearts1=new HeartBar(this);left.addView(hearts1,new LinearLayout.LayoutParams(-1,34));
+        right.addView(label("SAIYAN ERRANTE",13,0xFFE6A66F));
+        right.addView(fighter2,new LinearLayout.LayoutParams(-1,0,1));
+        hearts2=new HeartBar(this);right.addView(hearts2,new LinearLayout.LayoutParams(-1,34));
+        die=new DiceView(this);LinearLayout.LayoutParams diceP=new LinearLayout.LayoutParams(-1,88);
+        diceP.topMargin=3;root.addView(die,diceP);
+        status=label("TU TURNO  ·  LANZÁ EL DADO",13,TEXT);root.addView(status,new LinearLayout.LayoutParams(-1,34));
+        rollButton=button("LANZAR DADO");rollButton.setBackground(shape(0xFF344F76,18));
+        root.addView(rollButton,new LinearLayout.LayoutParams(-1,54));rollButton.setOnClickListener(v->roll(false));
+        Button back=button("SALIR DE LA ARENA");root.addView(back,new LinearLayout.LayoutParams(-1,42));
+        back.setTextSize(12);back.setTextColor(MUTED);
+        back.setOnClickListener(v->{handler.removeCallbacksAndMessages(null);ambient=false;menu();});
+        refreshHearts();updateTurn();
     }
-    void updateTurnButton(){
+    void updateTurn(){
         if(rollButton==null)return;
-        if(mode==1){
-            rollButton.setBackground(bg(0xFFB13F83,24));
-            rollButton.setText("🎲  TIRAR EL DADO");
-        }else if(turn%2==0){
-            rollButton.setBackground(bg(0xFF2676C8,24));
-            rollButton.setText("🔵  JUGADOR 1 · TIRAR");
-        }else{
-            rollButton.setBackground(bg(0xFFE07832,24));
-            rollButton.setText("🟠  JUGADOR 2 · TIRAR");
-        }
+        if(mode==1){rollButton.setText(turn%2==0?"LANZAR DADO":"CPU PREPARANDO ATAQUE");rollButton.setBackground(shape(0xFF344F76,18));}
+        else if(turn%2==0){rollButton.setText("JUGADOR 1  ·  LANZAR");rollButton.setBackground(shape(0xFF285B83,18));}
+        else{rollButton.setText("JUGADOR 2  ·  LANZAR");rollButton.setBackground(shape(0xFF85502F,18));}
     }
+    void refreshHearts(){if(hearts1!=null)hearts1.setHp(hp1);if(hearts2!=null)hearts2.setHp(hp2);}
     void roll(boolean cpu){
         if(waiting||finished||hp1<=0||hp2<=0)return;
-        waiting=true;rollButton.setEnabled(false);rollButton.setAlpha(0.65f);
-        int n=1+random.nextInt(6);
-        die.setText("🎲  "+n);
-        die.setRotation(0);die.setScaleX(1f);die.setScaleY(1f);
-        die.animate().rotationBy(720).scaleX(1.3f).scaleY(1.3f).setDuration(650)
-            .withEndAction(()->die.animate().scaleX(1f).scaleY(1f).setDuration(180).start()).start();
-        playRandomMidi();
-        if(turn%2==0){
-            hp2=Math.max(0,hp2-n);status.setText("¡Impacto! El pirata pierde "+n+" HP");
-            if(fighter2View!=null)fighter2View.playHitAnimation();
-        }else{
-            hp1=Math.max(0,hp1-n);status.setText("¡Impacto! El ninja pierde "+n+" HP");
-            if(fighter1View!=null)fighter1View.playHitAnimation();
-        }
-        shout();
-        leftHp.setText("❤️ "+hp1+" / 10 HP");
-        rightHp.setText("❤️ "+hp2+" / 10 HP");
-        turn++;
-        if(hp1==0||hp2==0){
-            finished=true;
-            String winner=hp1>0?"¡Jugador 1 gana!":"¡Jugador 2 gana!";
-            if(mode==1)winner=hp1>0?"¡GANASTE!":"¡GANÓ LA CPU!";
-            String message=winner+"\n\nLa batalla terminó.";
-            handler.postDelayed(()->new AlertDialog.Builder(this).setTitle("🏆 VICTORIA")
-                .setMessage(message).setCancelable(false)
-                .setPositiveButton("Otra batalla",(d,w)->start())
-                .setNegativeButton("Menú",(d,w)->menu()).show(),1600);
-            return;
-        }
-        if(mode==1&&turn%2==1){
-            rollButton.setText("🤖  TURNO DE LA CPU…");
-            status.setText("La CPU está preparando su ataque…");
-            handler.postDelayed(()->{waiting=false;roll(true);},1500);
-        }else{
-            status.setText(mode==1?"Tu turno: prepará el dado":"Turno del jugador "+(turn%2==0?"1":"2"));
-            handler.postDelayed(()->{
-                waiting=false;rollButton.setEnabled(true);rollButton.setAlpha(1f);updateTurnButton();
-            },1500);
-        }
+        waiting=true;if(rollButton!=null){rollButton.setEnabled(false);rollButton.setAlpha(.55f);}
+        final int value=1+random.nextInt(6);
+        die.setFace(0);die.setTranslationY(-330);die.setRotation(-18);die.setScaleX(.72f);die.setScaleY(.72f);
+        die.animate().translationY(0).rotationBy(738).scaleX(1f).scaleY(1f).setDuration(720)
+            .setInterpolator(new android.view.animation.BounceInterpolator()).withEndAction(()->die.setFace(value)).start();
+        status.setText(cpu?"LA CPU LANZA...":"EL DADO ESTÁ EN EL AIRE...");
+        handler.postDelayed(()->{
+            if(turn%2==0){hp2=Math.max(0,hp2-value);status.setText("IMPACTO  ·  -"+value+" HP");fighter2.hit();}
+            else{hp1=Math.max(0,hp1-value);status.setText("IMPACTO  ·  -"+value+" HP");fighter1.hit();}
+            refreshHearts();shout();playHitTone();
+            if(hp1==0||hp2==0){
+                finished=true;
+                String winner=hp1>0?(mode==1?"VICTORIA":"GANA JUGADOR 1"):(mode==1?"GANA LA CPU":"GANA JUGADOR 2");
+                handler.postDelayed(()->new AlertDialog.Builder(this).setTitle(winner)
+                    .setMessage("La arena tiene un nuevo campeón.")
+                    .setCancelable(false).setPositiveButton("REVANCHA",(d,w)->start())
+                    .setNegativeButton("MENÚ",(d,w)->menu()).show(),1300);
+            }else{
+                handler.postDelayed(()->{
+                    turn++;waiting=false;updateTurn();
+                    if(mode==1&&turn%2==1){status.setText("TURNO DE LA CPU");handler.postDelayed(()->roll(true),250);}
+                    else{status.setText(mode==1?"TU TURNO":"TURNO DEL JUGADOR "+(turn%2==0?"1":"2"));
+                        rollButton.setEnabled(true);rollButton.setAlpha(1f);}
+                },1300);
+            }
+        },720);
     }
-    void shout(){
-        try{if(voice!=null)voice.speak("Aagh!",TextToSpeech.QUEUE_FLUSH,null,"hit-cry");}catch(Exception ignored){}
-    }
-    void playRandomMidi(){
+    void shout(){try{if(voice!=null)voice.speak("Aagh!",TextToSpeech.QUEUE_FLUSH,null,"hit-cry");}catch(Exception ignored){}}
+    void playBell(){
         new Thread(()->{
+            AudioTrack track=null;
             try{
-                int sampleRate=22050;
-                int[] notes={392,440,494,523,587,659,698,784,880};
-                int count=3+random.nextInt(3), duration=105;
-                short[] samples=new short[sampleRate*duration/1000];
-                AudioTrack track=new AudioTrack(AudioManager.STREAM_MUSIC,sampleRate,
-                    AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,
-                    samples.length*2,AudioTrack.MODE_STREAM);
-                track.play();
-                for(int j=0;j<count;j++){
-                    double f=notes[random.nextInt(notes.length)];
-                    for(int i=0;i<samples.length;i++){
-                        double envelope=Math.min(1.0,i/180.0)*Math.min(1.0,(samples.length-i)/350.0);
-                        samples[i]=(short)(Math.sin(2*Math.PI*f*i/sampleRate)*envelope*4500);
-                    }
-                    track.write(samples,0,samples.length);
+                int rate=22050,len=rate*1;
+                short[] pcm=new short[len];
+                double f=523.25+random.nextInt(4)*65.4;
+                for(int i=0;i<len;i++){
+                    double t=(double)i/rate,env=Math.exp(-3.8*t)*(1-Math.exp(-65*t));
+                    double bell=Math.sin(2*Math.PI*f*t)+.38*Math.sin(2*Math.PI*f*2.71*t)+.16*Math.sin(2*Math.PI*f*4.16*t);
+                    pcm[i]=(short)(bell*env*2100);
                 }
-                track.stop();track.release();
-            }catch(Exception ignored){}
+                track=new AudioTrack(AudioManager.STREAM_MUSIC,rate,AudioFormat.CHANNEL_OUT_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);
+                track.write(pcm,0,pcm.length);track.play();Thread.sleep(1050);
+            }catch(Exception ignored){}finally{if(track!=null){try{track.release();}catch(Exception ignored){}}}
         }).start();
     }
-    class AnimeFighterView extends View{
-        Paint p=new Paint(3);int hair,clothes,skin,variant;
-        AnimeFighterView(Activity c,int h,int o,int s,int v){super(c);hair=h;clothes=o;skin=s;variant=v;}
-        boolean beingHit=false;
-        void playHitAnimation(){
-            beingHit=true;invalidate();
-            ValueAnimator shake=ValueAnimator.ofFloat(0f,1f);shake.setDuration(1500);
-            shake.addUpdateListener(a->{float t=(Float)a.getAnimatedValue();
-                setTranslationX((float)Math.sin(t*38*Math.PI)*(1-t)*13);
-                setRotation((float)Math.sin(t*24*Math.PI)*(1-t)*7);
-                invalidate();});
-            shake.addListener(new android.animation.AnimatorListenerAdapter(){
-                public void onAnimationEnd(android.animation.Animator a){setTranslationX(0);setRotation(0);beingHit=false;invalidate();}
-            });shake.start();
-        }
-        void fill(Canvas c,int color,float l,float t,float r,float b,float radius){
-            p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawRoundRect(l,t,r,b,radius,radius,p);
-        }
+    void playHitTone(){
+        new Thread(()->{
+            AudioTrack track=null;
+            try{
+                int rate=22050,len=rate/5;short[] pcm=new short[len];
+                for(int i=0;i<len;i++){double t=(double)i/rate;pcm[i]=(short)(Math.sin(2*Math.PI*(150-90*t)*t)*Math.exp(-12*t)*4200);}
+                track=new AudioTrack(AudioManager.STREAM_MUSIC,rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,len*2,AudioTrack.MODE_STATIC);
+                track.write(pcm,0,len);track.play();Thread.sleep(240);
+            }catch(Exception ignored){}finally{if(track!=null)track.release();}
+        }).start();
+    }
+    @Override protected void onDestroy(){ambient=false;handler.removeCallbacksAndMessages(null);if(voice!=null){voice.stop();voice.shutdown();}super.onDestroy();}
+
+    class HeartBar extends View{
+        Paint p=new Paint(3);int hp=10;
+        HeartBar(Activity a){super(a);}
+        void setHp(int n){hp=n;invalidate();}
         protected void onDraw(Canvas c){
-            super.onDraw(c);float w=getWidth(),h=getHeight();c.save();c.scale(w/180f,h/260f);
-            p.setStyle(Paint.Style.FILL);
-            p.setColor(0x223A183D);c.drawCircle(90,236,68,p);
-            // shoulders and torso
-            fill(c,clothes,37,157,143,253,24);
-            fill(c,Color.WHITE,77,159,103,220,5);
-            // neck and face
-            fill(c,skin,77,126,103,166,10);
-            p.setColor(skin);c.drawOval(49,37,131,151,p);
-            // ears
-            c.drawCircle(49,101,10,p);c.drawCircle(131,101,10,p);
-            // hair silhouette and fringe
-            p.setColor(hair);Path hairPath=new Path();
-            hairPath.moveTo(47,91);hairPath.cubicTo(36,20,55,7,91,10);
-            hairPath.cubicTo(137,4,151,42,132,100);
-            hairPath.lineTo(119,69);hairPath.lineTo(105,91);hairPath.lineTo(92,66);
-            hairPath.lineTo(76,93);hairPath.lineTo(62,72);hairPath.close();c.drawPath(hairPath,p);
-            // eyes
-            p.setColor(Color.WHITE);c.drawOval(61,91,83,111,p);c.drawOval(97,91,119,111,p);
-            p.setColor(0xFF29233C);c.drawOval(69,94,79,110,p);c.drawOval(101,94,111,110,p);
-            p.setColor(Color.WHITE);c.drawCircle(73,98,3,p);c.drawCircle(105,98,3,p);
-            p.setColor(0xFF9D526B);p.setStrokeWidth(2);c.drawLine(83,125,97,125,p);
-            // bangs details
-            p.setColor(hair);p.setStrokeWidth(7);p.setStrokeCap(Paint.Cap.ROUND);
-            c.drawLine(59,56,77,83,p);c.drawLine(91,48,91,78,p);c.drawLine(121,53,106,82,p);
-            // Distinct ninja and pirate designs
-            if(variant==0){
-                fill(c,0xFF25243B,48,69,132,82,5);
-                p.setColor(0xFFFFD66E);c.drawCircle(126,75,7,p);
-                fill(c,0xFF25243B,55,116,125,145,8);
-                p.setColor(0xFFB9D8FF);p.setStrokeWidth(3);c.drawLine(63,132,117,132,p);
-            }else{
-                fill(c,0xFFB52F49,49,68,131,83,6);
-                p.setColor(0xFF30243B);Path hat=new Path();hat.moveTo(38,48);hat.quadTo(48,8,90,19);hat.quadTo(130,1,145,48);hat.quadTo(112,39,90,49);hat.quadTo(62,38,38,48);hat.close();c.drawPath(hat,p);
-                p.setColor(0xFFFFD66E);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);c.drawArc(50,22,130,54,5,170,false,p);p.setStyle(Paint.Style.FILL);
-                fill(c,0xFF24202D,94,88,121,113,8);
-                p.setColor(0xFF24202D);p.setStrokeWidth(3);c.drawLine(92,94,120,94,p);
-                p.setColor(0xFFFFD66E);c.drawCircle(90,185,9,p);
+            super.onDraw(c);float unit=Math.min(getWidth()/65f,15f),gap=unit*.32f;
+            float total=10*(unit*2+gap)-gap,x=(getWidth()-total)/2f,y=(getHeight()-unit*5)/2f;
+            int[][] pix={{0,1,1,0,1,1,0},{1,1,1,1,1,1,1},{1,1,1,1,1,1,1},{0,1,1,1,1,1,0},{0,0,1,1,1,0,0}};
+            for(int k=0;k<10;k++)for(int r=0;r<5;r++)for(int col=0;col<7;col++)if(pix[r][col]==1){
+                p.setColor(k<hp?0xFFFF536B:0xFF303A4B);
+                c.drawRect(x+k*(unit*2+gap)+col*unit/7f,y+r*unit/5f,
+                    x+k*(unit*2+gap)+(col+1)*unit/7f-1,y+(r+1)*unit/5f-1,p);
             }
-            if(beingHit){p.setColor(0x55FF243F);c.drawOval(35,20,145,255,p);p.setColor(Color.WHITE);p.setTextSize(23);p.setTypeface(Typeface.create("sans-serif-black",Typeface.BOLD));c.drawText("AAGH!",54,28,p);}
-            // belt and emblem
-            fill(c,0xFF33243D,38,210,142,220,5);
-            p.setColor(0xFFFFD66E);c.drawCircle(90,185,9,p);
-            p.setColor(0xFFFFF0C8);c.drawCircle(90,185,4,p);
+        }
+    }
+    class DiceView extends View{
+        Paint p=new Paint(3);int face=0;
+        DiceView(Activity a){super(a);}
+        void setFace(int n){face=n;invalidate();}
+        protected void onDraw(Canvas c){
+            super.onDraw(c);float s=Math.min(getHeight()-12,70),x=(getWidth()-s)/2,y=(getHeight()-s)/2;
+            p.setColor(0xFF27364C);c.drawRoundRect(x+3,y+5,x+s+3,y+s+5,13,13,p);
+            p.setColor(0xFFE5E8EF);c.drawRoundRect(x,y,x+s,y+s,13,13,p);
+            p.setColor(0xFF172238);
+            float a=s*.27f,b=s*.5f,d=s*.73f,r=s*.065f;
+            if(face==0){c.drawCircle(b,b+y,r*1.1f,p);return;}
+            if(face==1||face==3||face==5)c.drawCircle(x+d,y+a,r,p);
+            if(face>=2){c.drawCircle(x+a,y+d,r,p);c.drawCircle(x+d,y+a,r,p);}
+            if(face==4||face==5||face==6){c.drawCircle(x+a,y+a,r,p);c.drawCircle(x+d,y+d,r,p);}
+            if(face==6){c.drawCircle(x+a,y+b,r,p);c.drawCircle(x+d,y+b,r,p);}
+            if(face==3||face==5)c.drawCircle(x+a,y+d,r,p);
+        }
+    }
+    class FighterView extends View{
+        Paint p=new Paint(3);int type;float hitX=0,hitAngle=0;boolean flashing=false;
+        FighterView(Activity a,int t){super(a);type=t;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        void hit(){
+            flashing=true;ValueAnimator anim=ValueAnimator.ofFloat(0,1);anim.setDuration(1500);
+            anim.addUpdateListener(v->{float t=(Float)v.getAnimatedValue();hitX=(float)Math.sin(t*40*Math.PI)*(1-t)*15;
+                hitAngle=(float)Math.sin(t*25*Math.PI)*(1-t)*8;invalidate();});
+            anim.addListener(new AnimatorListenerAdapter(){public void onAnimationEnd(Animator a){hitX=hitAngle=0;flashing=false;invalidate();}});
+            anim.start();
+        }
+        void poly(Canvas c,int color,float... xy){
+            Path path=new Path();path.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);
+            path.close();p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawPath(path,p);
+        }
+        void line(Canvas c,int color,float sw,float... xy){
+            p.setColor(color);p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
+            c.drawLine(xy[0],xy[1],xy[2],xy[3],p);
+        }
+        void oval(Canvas c,int color,float l,float t,float r,float b){p.setColor(color);c.drawOval(l,t,r,b,p);}
+        protected void onDraw(Canvas c){
+            super.onDraw(c);float sx=getWidth()/200f,sy=getHeight()/300f;
+            c.save();c.translate(hitX,0);c.rotate(hitAngle,getWidth()/2f,getHeight()/2f);c.scale(sx,sy);
+            // atmospheric ground and subtle arena rings
+            p.setColor(0x223F5877);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);
+            c.drawOval(17,267,183,292,p);p.setStyle(Paint.Style.FILL);
+            if(type==0)drawShinobi(c);else drawWarrior(c);
+            if(flashing){p.setColor(0x66FF304D);c.drawCircle(100,143,108,p);
+                p.setColor(Color.WHITE);p.setTextSize(19);p.setTypeface(Typeface.create("sans-serif-black",1));c.drawText("AAGH!",61,28,p);}
             c.restore();
         }
-        Paint paintWhite(){Paint q=new Paint(3);q.setColor(Color.WHITE);return q;}
+        void drawShinobi(Canvas c){
+            // shadow, legs and wrapped boots
+            oval(c,0x553E5B7B,34,267,168,289);
+            line(c,0xFF151D2B,28,83,203,48,252);line(c,0xFF151D2B,28,119,202,155,250);
+            line(c,0xFF354A68,17,48,252,28,266);line(c,0xFF354A68,17,155,250,176,264);
+            // torso and armor
+            poly(c,0xFF1C2B42,61,111,139,111,151,197,105,222,47,195);
+            poly(c,0xFF344B6B,61,115,98,128,84,190,48,183);
+            poly(c,0xFF182235,101,128,139,115,153,183,111,198);
+            line(c,0xFF91A9C5,5,67,140,130,181);
+            // arms in fighting guard
+            line(c,0xFF172236,23,65,129,28,162);line(c,0xFF344A68,13,28,162,17,143);
+            oval(c,0xFFB98268,5,132,29,154);
+            line(c,0xFF172236,23,137,128,165,108);line(c,0xFF344A68,13,165,108,182,91);
+            oval(c,0xFFB98268,171,78,193,101);
+            // head, hair, mask and headband
+            oval(c,0xFFB98268,69,42,133,113);
+            poly(c,0xFF101827,61,69,56,37,74,43,86,16,98,38,118,10,120,45,145,32,134,82,123,68,108,81,95,59,80,82);
+            poly(c,0xFF243A56,62,51,138,49,132,65,62,65);
+            line(c,0xFF7DA2C8,4,64,59,137,55);
+            poly(c,0xFF111A2A,68,78,133,78,126,100,99,109,74,99);
+            line(c,0xFFE1E8F2,3,77,77,88,80);line(c,0xFFE1E8F2,3,112,80,124,76);
+            // kunai held out to the side
+            line(c,0xFFB9C7D9,4,184,90,199,56);poly(c,0xFF9EADC0,191,58,199,39,204,61);
+            // sash
+            line(c,0xFF8D3449,8,58,181,129,189);
+        }
+        void drawWarrior(Canvas c){
+            oval(c,0x554B3427,34,267,168,289);
+            // bent legs and boots
+            line(c,0xFF6B3429,29,83,203,49,251);line(c,0xFF6B3429,29,119,202,158,250);
+            line(c,0xFF263C58,18,49,251,27,266);line(c,0xFF263C58,18,158,250,178,265);
+            // orange gi torso
+            poly(c,0xFFB85B2C,61,111,139,111,151,197,104,220,47,195);
+            poly(c,0xFFE18B45,61,114,99,126,84,191,48,184);
+            poly(c,0xFF9D452B,101,126,139,115,153,184,111,198);
+            poly(c,0xFF233D5B,62,174,140,175,144,190,57,192);
+            line(c,0xFFF1D8B0,4,99,130,83,183);
+            // arms, dark wrist wraps and fists
+            line(c,0xFFB85B2C,22,65,128,28,162);line(c,0xFFEDAA68,12,28,162,16,144);
+            oval(c,0xFFE9B58E,5,132,28,155);line(c,0xFF243A56,8,14,151,29,158);
+            line(c,0xFFB85B2C,22,137,128,166,108);line(c,0xFFEDAA68,12,166,108,184,91);
+            oval(c,0xFFE9B58E,174,77,196,101);line(c,0xFF243A56,8,167,102,184,91);
+            // face and dramatic golden hair
+            oval(c,0xFFE9B58E,69,42,133,113);
+            poly(c,0xFFB97826,59,74,52,40,71,45,67,12,89,34,100,2,108,34,132,7,126,43,151,28,137,78,119,66,105,82,91,62,79,83);
+            poly(c,0xFF55352C,65,80,136,80,127,101,101,108,74,99);
+            line(c,0xFF392C2A,3,77,77,89,80);line(c,0xFF392C2A,3,112,80,124,76);
+            // energy aura streaks
+            line(c,0xFFD58B48,3,30,119,17,94);line(c,0xFFD58B48,3,171,133,191,111);
+            // wrist and ankle details
+            line(c,0xFF263C58,7,48,248,69,252);line(c,0xFF263C58,7,147,249,168,254);
+        }
     }
 }
