@@ -162,7 +162,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy(){ambient=false;handler.removeCallbacksAndMessages(null);if(voice!=null){voice.stop();voice.shutdown();}super.onDestroy();}
 
     class HeartBar extends View{
-        Paint p=new Paint(3);int hp=10;
+        Paint p=new Paint();int hp=10;
         HeartBar(Activity a){super(a);}
         void setHp(int n){hp=n;invalidate();}
         protected void onDraw(Canvas c){
@@ -170,14 +170,20 @@ public class MainActivity extends Activity {
             float total=10*(unit*7+gap)-gap,x=(getWidth()-total)/2f,y=(getHeight()-unit*5)/2f;
             int[][] pix={{0,1,1,0,1,1,0},{1,1,1,1,1,1,1},{1,1,1,1,1,1,1},{0,1,1,1,1,1,0},{0,0,1,1,1,0,0}};
             for(int k=0;k<10;k++)for(int r=0;r<5;r++)for(int col=0;col<7;col++)if(pix[r][col]==1){
+                float px=x+k*(unit*7+gap)+col*unit, py=y+r*unit;
+                p.setColor(0xFF05070C);
+                c.drawRect(px-.55f,py-.55f,px+unit+.55f,py+unit+.55f,p);
                 p.setColor(k<hp?0xFFFF536B:0xFF303A4B);
-                c.drawRect(x+k*(unit*7+gap)+col*unit,y+r*unit,
-                    x+k*(unit*7+gap)+(col+1)*unit-0.35f,y+(r+1)*unit-0.35f,p);
+                c.drawRect(px+.35f,py+.35f,px+unit-.35f,py+unit-.35f,p);
+                if(k<hp && r==1 && (col==1||col==5)){
+                    p.setColor(0xFFFFA0A9);
+                    c.drawRect(px+.7f,py+.7f,px+unit*.48f,py+unit*.48f,p);
+                }
             }
         }
     }
     class DiceView extends View{
-        Paint p=new Paint(3);int face=0;
+        Paint p=new Paint();int face=0;
         DiceView(Activity a){super(a);}
         void setFace(int n){face=n;invalidate();}
         protected void onDraw(Canvas c){
@@ -194,7 +200,7 @@ public class MainActivity extends Activity {
         }
     }
     class FighterView extends View{
-        Paint p=new Paint(3);int type;float hitX=0,hitAngle=0;boolean flashing=false;
+        Paint p=new Paint();int type;float hitX=0,hitAngle=0;boolean flashing=false;
         FighterView(Activity a,int t){super(a);type=t;setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
         void hit(){
             flashing=true;ValueAnimator anim=ValueAnimator.ofFloat(0,1);anim.setDuration(1500);
@@ -205,19 +211,28 @@ public class MainActivity extends Activity {
         }
         void poly(Canvas c,int color,float... xy){
             Path path=new Path();path.moveTo(xy[0],xy[1]);for(int i=2;i<xy.length;i+=2)path.lineTo(xy[i],xy[i+1]);
-            path.close();p.setColor(color);p.setStyle(Paint.Style.FILL);c.drawPath(path,p);
+            path.close();
+            p.setStyle(Paint.Style.STROKE);p.setStrokeJoin(Paint.Join.MITER);p.setStrokeWidth(7);p.setColor(0xFF05070B);c.drawPath(path,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawPath(path,p);
         }
         void line(Canvas c,int color,float sw,float... xy){
-            p.setColor(color);p.setStrokeWidth(sw);p.setStrokeCap(Paint.Cap.ROUND);p.setStrokeJoin(Paint.Join.ROUND);
-            c.drawLine(xy[0],xy[1],xy[2],xy[3],p);
+            p.setStrokeCap(Paint.Cap.SQUARE);p.setStrokeJoin(Paint.Join.MITER);
+            p.setColor(0xFF05070B);p.setStrokeWidth(sw+7);c.drawLine(xy[0],xy[1],xy[2],xy[3],p);
+            p.setColor(color);p.setStrokeWidth(sw);c.drawLine(xy[0],xy[1],xy[2],xy[3],p);
         }
-        void oval(Canvas c,int color,float l,float t,float r,float b){p.setColor(color);c.drawOval(l,t,r,b,p);}
+        void oval(Canvas c,int color,float l,float t,float r,float b){
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(6);p.setColor(0xFF05070B);c.drawOval(l,t,r,b,p);
+            p.setStyle(Paint.Style.FILL);p.setColor(color);c.drawOval(l+2,t+2,r-2,b-2,p);
+        }
         protected void onDraw(Canvas c){
-            super.onDraw(c);float sx=getWidth()/200f,sy=getHeight()/300f;
+            super.onDraw(c);p.setAntiAlias(false);p.setFilterBitmap(false);float sx=getWidth()/200f,sy=getHeight()/300f;
             c.save();c.translate(hitX,0);c.rotate(hitAngle,getWidth()/2f,getHeight()/2f);c.scale(sx,sy);
-            // atmospheric ground and subtle arena rings
-            p.setColor(0x223F5877);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);
-            c.drawOval(17,267,183,292,p);p.setStyle(Paint.Style.FILL);
+            // Pixel-art arena floor and chunky ground marks
+            p.setColor(0xFF101A2A);p.setStyle(Paint.Style.FILL);
+            c.drawRect(30,278,170,283,p);c.drawRect(45,284,155,288,p);
+            p.setColor(0xFF26364D);c.drawRect(24,273,42,277,p);c.drawRect(158,273,176,277,p);
+            p.setColor(0xFF05070B);c.drawRect(28,277,172,280,p);
+            p.setStyle(Paint.Style.FILL);
             if(type==0)drawShinobi(c);else drawWarrior(c);
             if(flashing){p.setColor(0x66FF304D);c.drawCircle(100,143,108,p);
                 p.setColor(Color.WHITE);p.setTextSize(19);p.setTypeface(Typeface.create("sans-serif-black",1));c.drawText("AAGH!",61,28,p);}
