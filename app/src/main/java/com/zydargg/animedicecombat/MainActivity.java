@@ -42,7 +42,7 @@ public class MainActivity extends Activity {
                     double t=i/(double)rate;
                     double envelope=Math.exp(-4.2*t)*Math.min(1.0,t/0.012);
                     double wave=Math.sin(2*Math.PI*freq*t)+0.27*Math.sin(2*Math.PI*freq*2.01*t)+0.10*Math.sin(2*Math.PI*freq*3.9*t);
-                    melody[at++]=(short)(Math.max(-1,Math.min(1,wave*envelope*0.20))*32767);
+                    melody[at++]=(short)(Math.max(-1,Math.min(1,wave*envelope*0.04))*32767);
                 }
             }
             int min=AudioTrack.getMinBufferSize(rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
@@ -77,8 +77,8 @@ public class MainActivity extends Activity {
         void update(float dt){
             float speed=left?-175:right?175:0;vx=speed;
             if(jumpHeld&&onGround){vy=-465;onGround=false;}
-            vy+=1120*dt;float oldBottom=py+30;px+=vx*dt;px=Math.max(2,Math.min(336,px));py+=vy*dt;onGround=false;
-            for(float[] a:platforms){if(vy>=0&&oldBottom<=a[1]+2&&py+30>=a[1]&&px+20>a[0]&&px<a[2]){py=a[1]-30;vy=0;onGround=true;}}
+            float previousBottom=py+30;vy+=1120*dt;px+=vx*dt;px=Math.max(2,Math.min(336,px));py+=vy*dt;onGround=false;
+            if(vy>=0){for(float[] a:platforms){float platformLeft=a[0],platformTop=a[1],platformRight=a[2];float playerLeft=px,playerRight=px+22,currentBottom=py+30;if(playerRight>platformLeft&&playerLeft<platformRight&&previousBottom<=platformTop+8&&currentBottom>=platformTop&&currentBottom<=platformTop+24){py=platformTop-30;vy=0;onGround=true;}}}
             if(py>550){px=20;py=496;vy=0;message="¡Cuidado! Volvé a intentarlo.";}
             for(int i=0;i<coins.length;i++)if(!coins[i]){float dx=px+10-coinStart[i][0],dy=py+13-coinStart[i][1];if(dx*dx+dy*dy<24*24){coins[i]=true;collected++;message="¡Moneda! "+collected+"/8";}}
             if(px+22>286&&px<330&&py<116&&py+30>72){if(collected>=8){mode=3;rollAt=System.currentTimeMillis();die=1+random.nextInt(6);dieSpin=0;}else message="Te faltan "+(8-collected)+" monedas.";}
