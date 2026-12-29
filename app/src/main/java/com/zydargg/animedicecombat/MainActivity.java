@@ -5,6 +5,9 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.graphics.*;
 import android.view.*;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
 import java.util.Random;
 
 public class MainActivity extends Activity {
@@ -22,9 +25,41 @@ public class MainActivity extends Activity {
         int collected=0,mode=0,die=0;
         long last=0,rollAt=0;
         float dieSpin=0;
+        volatile boolean musicRunning=true;
+        AudioTrack musicTrack;
+        Thread musicThread;
         String message="¡Juntá las 8 monedas y encontrá al mago!";
         float scale=1,ox=0,oy=0;
-        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);}
+        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);startMusic();}
+        void startMusic(){
+            final int rate=22050;
+            final float[] notes={523.25f,659.25f,783.99f,659.25f,587.33f,698.46f,880.00f,698.46f,523.25f,659.25f,783.99f,1046.50f,880.00f,783.99f,659.25f,587.33f};
+            final int noteSamples=(int)(rate*0.48f);
+            final short[] melody=new short[noteSamples*notes.length];
+            int at=0;
+            for(float freq:notes){
+                for(int i=0;i<noteSamples;i++){
+                    double t=i/(double)rate;
+                    double envelope=Math.exp(-4.2*t)*Math.min(1.0,t/0.012);
+                    double wave=Math.sin(2*Math.PI*freq*t)+0.27*Math.sin(2*Math.PI*freq*2.01*t)+0.10*Math.sin(2*Math.PI*freq*3.9*t);
+                    melody[at++]=(short)(Math.max(-1,Math.min(1,wave*envelope*0.20))*32767);
+                }
+            }
+            int min=AudioTrack.getMinBufferSize(rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
+            musicTrack=new AudioTrack(AudioManager.STREAM_MUSIC,rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,Math.max(min,8192),AudioTrack.MODE_STREAM);
+            musicThread=new Thread(()->{
+                try{
+                    musicTrack.play();
+                    while(musicRunning) musicTrack.write(melody,0,melody.length);
+                }catch(Exception ignored){}
+            },"bell-melody");
+            musicThread.start();
+        }
+        @Override protected void onDetachedFromWindow(){
+            musicRunning=false;
+            try{if(musicTrack!=null){musicTrack.pause();musicTrack.flush();musicTrack.release();}}catch(Exception ignored){}
+            super.onDetachedFromWindow();
+        }
         void reset(){px=20;py=496;vx=vy=0;collected=0;coins=new boolean[8];mode=0;die=0;message="¡Juntá las 8 monedas y encontrá al mago!";last=0;invalidate();}
         void color(int c){p.setColor(c);p.setStyle(Paint.Style.FILL);p.setStrokeWidth(1);p.setTypeface(Typeface.create("monospace",Typeface.BOLD));}
         void rect(Canvas c,float x,float y,float w,float h,int col){color(col);c.drawRect(x,y,x+w,y+h,p);}
@@ -43,7 +78,7 @@ public class MainActivity extends Activity {
             float speed=left?-175:right?175:0;vx=speed;
             if(jumpHeld&&onGround){vy=-465;onGround=false;}
             vy+=1120*dt;float oldBottom=py+30;px+=vx*dt;px=Math.max(2,Math.min(336,px));py+=vy*dt;onGround=false;
-            for(float[] a:platforms){if(vy>=0&&oldBottom<=a[1]+2&&py+30>=a[1]&&py+30<=a[1]+20&&px+20>a[0]&&px<a[2]){py=a[1]-30;vy=0;onGround=true;}}
+            for(float[] a:platforms){if(vy>=0&&oldBottom<=a[1]+2&&py+30>=a[1]&&px+20>a[0]&&px<a[2]){py=a[1]-30;vy=0;onGround=true;}}
             if(py>550){px=20;py=496;vy=0;message="¡Cuidado! Volvé a intentarlo.";}
             for(int i=0;i<coins.length;i++)if(!coins[i]){float dx=px+10-coinStart[i][0],dy=py+13-coinStart[i][1];if(dx*dx+dy*dy<24*24){coins[i]=true;collected++;message="¡Moneda! "+collected+"/8";}}
             if(px+22>286&&px<330&&py<116&&py+30>72){if(collected>=8){mode=3;rollAt=System.currentTimeMillis();die=1+random.nextInt(6);dieSpin=0;}else message="Te faltan "+(8-collected)+" monedas.";}
