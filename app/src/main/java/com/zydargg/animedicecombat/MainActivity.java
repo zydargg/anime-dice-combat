@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
             float speed=left?-175:right?175:0;vx=speed;
             if(jumpHeld&&onGround){vy=-465;onGround=false;}
             float previousBottom=py+30;vy+=1120*dt;px+=vx*dt;px=Math.max(2,Math.min(336,px));py+=vy*dt;onGround=false;
-            if(vy>=0){for(float[] a:platforms){float platformLeft=a[0],platformTop=a[1],platformRight=a[2];float playerLeft=px,playerRight=px+22,currentBottom=py+30;if(playerRight>platformLeft&&playerLeft<platformRight&&previousBottom<=platformTop+8&&currentBottom>=platformTop&&currentBottom<=platformTop+24){py=platformTop-30;vy=0;onGround=true;}}}
+            if(vy>=0){for(float[] a:platforms){float platformLeft=a[0],platformTop=a[1],platformRight=a[0]+a[2],playerLeft=px,playerRight=px+22,currentBottom=py+30;if(playerRight>platformLeft&&playerLeft<platformRight&&previousBottom<=platformTop&&currentBottom>=platformTop){py=platformTop-30;vy=0;onGround=true;}}}
             if(py>550){px=20;py=496;vy=0;message="¡Cuidado! Volvé a intentarlo.";}
             for(int i=0;i<coins.length;i++)if(!coins[i]){float dx=px+10-coinStart[i][0],dy=py+13-coinStart[i][1];if(dx*dx+dy*dy<24*24){coins[i]=true;collected++;message="¡Moneda! "+collected+"/8";}}
             if(px+22>286&&px<330&&py<116&&py+30>72){if(collected>=8){mode=3;rollAt=System.currentTimeMillis();die=1+random.nextInt(6);dieSpin=0;}else message="Te faltan "+(8-collected)+" monedas.";}
@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
             rect(c,0,505,360,135,0xFF192B39);rect(c,0,530,360,110,0xFF263B45);
             for(int i=0;i<12;i++){rect(c,i*33,548+(i%3)*18,17,3,0xFF304C51);rect(c,i*33+8,580+(i%2)*15,8,3,0xFF172D38);}
             // platforms with thick dark pixel outlines
-            for(int i=0;i<platforms.length;i++){float[] a=platforms[i];rect(c,a[0]-3,a[1]-3,a[2]-a[0]+6,a[3]+6,0xFF101725);rect(c,a[0],a[1],a[2]-a[0],a[3],0xFF8B5D48);rect(c,a[0],a[1],a[2]-a[0],4,0xFF76B66A);for(float x=a[0]+8;x<a[2]-5;x+=19)rect(c,x,a[1]+6,7,3,0xFFB47B50);}
+            for(int i=0;i<platforms.length;i++){float[] a=platforms[i];rect(c,a[0]-3,a[1]-3,a[2]+6,a[3]+6,0xFF101725);rect(c,a[0],a[1],a[2],a[3],0xFF8B5D48);rect(c,a[0],a[1],a[2],4,0xFF76B66A);for(float x=a[0]+8;x<a[0]+a[2]-5;x+=19)rect(c,x,a[1]+6,7,3,0xFFB47B50);}
             // magical gate and wizard perch
             rect(c,270,82,72,48,0xFF11172B);rect(c,275,87,62,43,0xFF49336D);rect(c,282,93,48,37,0xFF7352A0);rect(c,288,99,36,31,0xFF172039);
             // wizard sprite
