@@ -5,6 +5,8 @@ import android.os.Bundle;
 import android.graphics.*;
 import android.view.*;
 import java.util.Random;
+import java.util.HashMap;
+import java.io.InputStream;
 
 public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
@@ -17,6 +19,7 @@ public class MainActivity extends Activity {
     class Game extends View {
         final int W=360,H=640;
         final Random rng=new Random();
+        final HashMap<String,Bitmap> sprites=new HashMap<>();
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         final float[][] platforms={{0,530,360,18},{0,465,175,14},{185,380,115,14},{25,295,130,14},{170,210,120,14},{255,130,105,14}};
         final float[][] coinStart={{80,438},{235,353},{90,268},{215,183},{305,102},{35,494},{265,438},{140,268}};
@@ -31,7 +34,27 @@ public class MainActivity extends Activity {
         String message="¡Juntá las 8 monedas!";
         float scale=1,ox=0,oy=0;
 
-        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);}
+        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();}
+
+        void loadSprites(){
+            String[] names={"hero_idle","hero_run","hero_jump","wizard","coin","portal","die","tree"};
+            try(InputStream in=getAssets().open("sprites.png")){
+                Bitmap sheet=BitmapFactory.decodeStream(in);
+                if(sheet!=null){
+                    for(int i=0;i<names.length;i++)
+                        sprites.put(names[i],Bitmap.createBitmap(sheet,(i%4)*64,(i/4)*64,64,64));
+                    sheet.recycle();
+                }
+            }catch(Exception ignored){}
+        }
+        void drawSprite(Canvas c,String name,float x,float y,float w,float h){
+            Bitmap b=sprites.get(name);
+            if(b==null)return;
+            p.setColor(Color.WHITE);p.setAlpha(255);p.setStyle(Paint.Style.FILL);
+            p.setAntiAlias(false);p.setFilterBitmap(false);
+            c.drawBitmap(b,null,new RectF(x,y,x+w,y+h),p);
+            p.setAntiAlias(true);
+        }
 
         void reset(){
             px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=false;
@@ -121,6 +144,10 @@ public class MainActivity extends Activity {
                 rect(c,x,450,27,28,0xFF1C403B);
                 rect(c,x+5,438,18,18,0xFF285044);
             }
+            if(sprites.containsKey("tree")){
+                drawSprite(c,"tree",4,421,43,55);drawSprite(c,"tree",88,429,38,49);
+                drawSprite(c,"tree",185,417,46,59);drawSprite(c,"tree",286,425,42,54);
+            }
             rect(c,0,515,360,125,0xFF263B3D);
             rect(c,0,530,360,110,0xFF354B43);
             for(int i=0;i<18;i++){
@@ -138,35 +165,33 @@ public class MainActivity extends Activity {
                     rect(c,x+3,a[1]+9,3,2,0xFF69432F);
                 }
             }
-            // Portal changes appearance only after all eight coins are collected.
-            if(collected<8){
-                rect(c,268,82,76,51,0xFF0A1020);rect(c,274,87,64,43,0xFF4B3C70);
-                rect(c,280,93,52,37,0xFF302A55);rect(c,286,99,40,31,0xFF111B35);
-                rect(c,291,103,30,23,0xFF19243F);
-                rect(c,268,79,5,55,0xFF9A7A55);rect(c,339,79,5,55,0xFF9A7A55);
+            // Pixel-art portal sprite; a dim veil keeps it locked until all coins are found.
+            if(sprites.containsKey("portal")){
+                drawSprite(c,"portal",267,70,78,67);
+                if(collected<8)rect(c,278,83,56,48,0x66303048);
             }else{
-                rect(c,268,82,76,51,0xFF101827);rect(c,274,87,64,43,0xFF4D9D9A);
-                rect(c,280,93,52,37,0xFF70D9B2);rect(c,286,99,40,31,0xFFB6F5D4);
-                rect(c,294,105,24,25,0xFFECF8C9);
-                for(int i=0;i<7;i++)rect(c,278+i*8,76-(i%2)*5,3,5,0xFFB9F6D7);
+                if(collected<8){
+                    rect(c,268,82,76,51,0xFF0A1020);rect(c,274,87,64,43,0xFF4B3C70);
+                    rect(c,280,93,52,37,0xFF302A55);rect(c,286,99,40,31,0xFF111B35);
+                    rect(c,291,103,30,23,0xFF19243F);
+                    rect(c,268,79,5,55,0xFF9A7A55);rect(c,339,79,5,55,0xFF9A7A55);
+                }else{
+                    rect(c,268,82,76,51,0xFF101827);rect(c,274,87,64,43,0xFF4D9D9A);
+                    rect(c,280,93,52,37,0xFF70D9B2);rect(c,286,99,40,31,0xFFB6F5D4);
+                    rect(c,294,105,24,25,0xFFECF8C9);
+                }
             }
             drawWizard(c);drawMagicEffects(c);drawPortalAura(c);
             // HUD panel.
             rect(c,9,9,342,37,0xFF080F20);rect(c,12,12,336,31,0xFF263651);
             text(c,"MONEDAS",22,33,13,0xFFFFE6A1);text(c,collected+"/8",108,34,17,0xFFFFD45C);
             text(c,collected==8?"PORTAL ABIERTO":"BUSCÁ LAS MONEDAS",174,32,10,collected==8?0xFF9DF0C7:0xFFD9E3F0);
-            // Coins with shadow, rim, inset and sparkle.
+            // PNG coin sprite with a squash animation that simulates spinning.
             for(int i=0;i<coins.length;i++)if(!coins[i]){
                 float x=coinStart[i][0],y=coinStart[i][1]+(float)Math.sin(anim*3.2+i*1.7)*3;
-                float turn=Math.abs((float)Math.cos(anim*4.5+i));
-                float half=2+turn*4;
-                rect(c,x-8,y-7,16,17,0xFF563516);
-                rect(c,x-half,y-10,half*2,20,0xFFFFB832);
-                rect(c,x-half+2,y-8,Math.max(1,half*2-4),16,0xFFFFE88A);
-                rect(c,x-1,y-6,2,12,0xFFFFF8D0);
-                rect(c,x+half-2,y-4,2,9,0xFFD9872E);
-                rect(c,x-2,y-14,3,3,0xFFFFFFFF);
-                if(((int)(anim*5+i)%4)==0)rect(c,x+9,y-11,3,3,0xFFFFF4B0);
+                float w=5+Math.abs((float)Math.cos(anim*4.5+i))*13;
+                if(sprites.containsKey("coin"))drawSprite(c,"coin",x-w/2,y-11,w,22);
+                else {rect(c,x-7,y-9,14,18,0xFFFFB832);rect(c,x-3,y-6,6,12,0xFFFFE88A);}
             }
             drawCoinBursts(c);
             drawHero(c,px,py);
@@ -179,9 +204,14 @@ public class MainActivity extends Activity {
         void drawHero(Canvas c,float x,float y){
             float step=(left||right)?(float)Math.sin(anim*13):0;
             float bob=(left||right)?Math.abs(step)*1.4f:(float)Math.sin(anim*2.8)*.8f;
-            float jumpPose=Math.max(0,Math.min(1,-vy/570f));
-            float yy=y+bob-jumpPose*2;
-            // Long scarf and hair move independently from the body.
+            float yy=y+bob;
+            String frame=!onGround?"hero_jump":((left||right)?"hero_run":"hero_idle");
+            if(sprites.containsKey(frame)){
+                if(left){c.save();c.scale(-1,1,x+14,yy+20);}
+                drawSprite(c,frame,x-8,yy-7,44,46);
+                if(left)c.restore();
+                return;
+            }
             rect(c,x+3,yy+8,7,17,0xFF593A2D);rect(c,x+1+(int)(step*2),yy+13,5,11,0xFFB66A4A);
             rect(c,x+3,yy+34,24,4,0x66050A12);
             rect(c,x+4,yy+4,20,12,0xFF101B31);
@@ -192,16 +222,17 @@ public class MainActivity extends Activity {
             rect(c,x+9,yy+17,4,3,0xFF172238);rect(c,x+18,yy+17,4,3,0xFF172238);
             rect(c,x+14,yy+20,4,2,0xFF9C5948);rect(c,x+11,yy+23,9,2,0xFF704335);
             rect(c,x+6,yy+24,18,9,0xFFB66A4A);rect(c,x+4,yy+26,22,8,0xFF25344D);
-            // Alternating feet and swinging arms make the run cycle readable.
             int leg=(int)(step*3);
             rect(c,x+3+leg,yy+31,9,5,0xFF111827);rect(c,x+16-leg,yy+31,11,5,0xFF111827);
-            rect(c,x+1+(int)(jumpPose*3),yy+16+(int)(-step*2)-(int)(jumpPose*3),5,11,0xFF248B91);
-            rect(c,x+23-(int)(jumpPose*3),yy+16+(int)(step*2)-(int)(jumpPose*3),5,11,0xFF248B91);
+            rect(c,x+1,yy+16+(int)(-step*2),5,11,0xFF248B91);
+            rect(c,x+23,yy+16+(int)(step*2),5,11,0xFF248B91);
             rect(c,x+12,yy+25,5,3,0xFFFFD36A);rect(c,x+13,yy+29,3,2,0xFF5B3C2B);
-            // Tiny highlight on the hood.
-            rect(c,x+7,yy+7,3,2,0xFF83E1D1);
         }
         void drawWizard(Canvas c){
+            if(sprites.containsKey("wizard")){
+                drawSprite(c,"wizard",276,27,78,83);
+                return;
+            }
             int staffWave=(int)(Math.sin(anim*3)*2);
             rect(c,329+staffWave,42,5,94,0xFF4B3026);rect(c,327+staffWave,44,9,5,0xFFB98750);
             rect(c,322,34,18,16,0xFF563C91);rect(c,326,28,10,10,0xFFB9F6E4);
@@ -219,11 +250,6 @@ public class MainActivity extends Activity {
             rect(c,299,124,12,8,0xFFB58A69);rect(c,318,124,12,8,0xFFB58A69);
             rect(c,306,100,5,5,0xFFFFD36A);rect(c,317,100,5,5,0xFFFFD36A);
             rect(c,300,129,31,5,0xFF241E48);rect(c,305,92,17,3,0xFFEEE8E0);
-            // Beard tips, robe trim and a breathing idle animation.
-            int sway=(int)(Math.sin(anim*2.1)*2);
-            rect(c,304+sway,82,5,8,0xFFE8E1D5);rect(c,313+sway,84,5,7,0xFFE8E1D5);
-            rect(c,297,119,4,8,0xFFB99BEA);rect(c,326,119,4,8,0xFFB99BEA);
-            rect(c,309,57,3,3,0xFFFFE7A0);
         }
         void drawMagicEffects(Canvas c){
             // A pulsing spell orb above the staff.
@@ -243,7 +269,8 @@ public class MainActivity extends Activity {
             for(int i=0;i<10;i++){
                 int x=(int)((i*43+anim*(7+i%3)*5)%360);
                 int y=390+(int)(Math.sin(anim*1.8+i*2.4)*65)+(i%4)*22;
-                rect(c,x,y,2,2,0xFFB7E9A5);
+                if(i%3==0&&sprites.containsKey("tree"))rect(c,x,y,3,3,0xFFFFE9A2);
+                else rect(c,x,y,2,2,0xFFB7E9A5);
             }
         }
         void drawPortalAura(Canvas c){
@@ -269,11 +296,16 @@ public class MainActivity extends Activity {
         }
         void drawDie(Canvas c,float cx,float cy,float rot){
             c.save();c.rotate((float)Math.sin(rot)*18,cx,cy);
-            rect(c,cx-37,cy-35,74,74,0xFF080B13);rect(c,cx-32,cy-32,64,64,0xFFFFF2D8);
-            rect(c,cx-27,cy-27,54,54,0xFFFFFCF0);
-            int[][] pos={{-15,-15},{15,-15},{-15,15},{15,15},{0,0},{-15,0},{15,0}};
-            int[][] map={{4},{0,3},{0,4,3},{0,1,2,3},{0,1,2,3,4},{0,1,2,3,5,6}};
-            for(int i:map[die-1]){int x=(int)cx+pos[i][0],y=(int)cy+pos[i][1];rect(c,x-4,y-4,8,8,0xFF202B43);}
+            if(sprites.containsKey("die")){
+                drawSprite(c,"die",cx-43,cy-43,86,86);
+                centered(c,String.valueOf(die),cx,cy+11,24,0xFF29243B);
+            }else{
+                rect(c,cx-37,cy-35,74,74,0xFF080B13);rect(c,cx-32,cy-32,64,64,0xFFFFF2D8);
+                rect(c,cx-27,cy-27,54,54,0xFFFFFCF0);
+                int[][] pos={{-15,-15},{15,-15},{-15,15},{15,15},{0,0},{-15,0},{15,0}};
+                int[][] map={{4},{0,3},{0,4,3},{0,1,2,3},{0,1,2,3,4},{0,1,2,3,5,6}};
+                for(int i:map[die-1]){int x=(int)cx+pos[i][0],y=(int)cy+pos[i][1];rect(c,x-4,y-4,8,8,0xFF202B43);}
+            }
             c.restore();
         }
 
