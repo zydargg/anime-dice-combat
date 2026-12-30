@@ -35,7 +35,7 @@ public class MainActivity extends Activity {
 
         void reset(){
             px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=false;
-            collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;
+            collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;for(int i=0;i<8;i++)burstAt[i]=0;
             message="¡Juntá las 8 monedas y abrí el portal!";last=System.currentTimeMillis();
             invalidate();
         }
@@ -82,7 +82,7 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-            if(py>555){px=8;py=500;vy=0;message="¡Ups! Volviste al suelo.";}
+            if(py>555){px=8;py=494;vy=0;onGround=true;message="¡Ups! Volviste al suelo.";}
             for(int i=0;i<coins.length;i++)if(!coins[i]){
                 float dx=px+11-coinStart[i][0],dy=py+18-coinStart[i][1];
                 if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;burstX[i]=coinStart[i][0];burstY[i]=coinStart[i][1];burstAt[i]=System.currentTimeMillis();message="¡Moneda! "+collected+"/8";}
