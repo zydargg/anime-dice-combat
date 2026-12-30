@@ -25,7 +25,9 @@ public class MainActivity extends Activity {
         boolean left,right,jumpHeld,onGround=false;
         int collected=0,mode=0,die=1;
         long last=0,rollAt=0,resetAt=0;
-        float dieSpin=0;
+        float dieSpin=0,anim=0;
+        final float[] burstX=new float[8],burstY=new float[8];
+        final long[] burstAt=new long[8];
         String message="¡Juntá las 8 monedas!";
         float scale=1,ox=0,oy=0;
 
@@ -51,7 +53,7 @@ public class MainActivity extends Activity {
             real.save();real.translate(ox,oy);real.scale(scale,scale);
             long now=System.currentTimeMillis();
             if(last==0)last=now;
-            float dt=Math.min(.025f,Math.max(0,(now-last)/1000f));last=now;
+            float dt=Math.min(.025f,Math.max(0,(now-last)/1000f));last=now;anim+=dt;
             if(mode==0)update(dt);
             if(mode==4){
                 dieSpin+=(float)(dt*11);
@@ -63,7 +65,7 @@ public class MainActivity extends Activity {
             if(mode==4)drawRolling(real);
             if(mode==1||mode==2)drawEnd(real);
             real.restore();
-            if(mode==0||mode==2||mode==4)postInvalidateDelayed(16);
+            if(mode==0||mode==2||mode==3||mode==4||mode==1)postInvalidateDelayed(16);
         }
 
         void update(float dt){
@@ -75,17 +77,17 @@ public class MainActivity extends Activity {
             if(vy>=0){
                 for(float[] a:platforms){
                     float l=a[0],top=a[1],r=a[0]+a[2];
-                    if(px+28>l+1&&px<r-1&&previousBottom<=top+1&&py+30>=top){
-                        py=top-30;vy=0;onGround=true;
+                    if(px+28>l+1&&px<r-1&&previousBottom<=top+1&&py+36>=top){
+                        py=top-36;vy=0;onGround=true;
                     }
                 }
             }
             if(py>555){px=8;py=500;vy=0;message="¡Ups! Volviste al suelo.";}
             for(int i=0;i<coins.length;i++)if(!coins[i]){
                 float dx=px+11-coinStart[i][0],dy=py+18-coinStart[i][1];
-                if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;message="¡Moneda! "+collected+"/8";}
+                if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;burstX[i]=coinStart[i][0];burstY[i]=coinStart[i][1];burstAt[i]=System.currentTimeMillis();message="¡Moneda! "+collected+"/8";}
             }
-            if(px+22>280&&px<338&&py<132&&py+30>75){
+            if(px+28>280&&px<338&&py<132&&py+36>75){
                 if(collected==8){mode=3;left=right=jumpHeld=false;message="¡El portal está abierto!";}
                 else message="Te faltan "+(8-collected)+" monedas.";
             }
@@ -148,18 +150,25 @@ public class MainActivity extends Activity {
                 rect(c,294,105,24,25,0xFFECF8C9);
                 for(int i=0;i<7;i++)rect(c,278+i*8,76-(i%2)*5,3,5,0xFFB9F6D7);
             }
-            drawWizard(c);
+            drawWizard(c);drawMagicEffects(c);drawPortalAura(c);
             // HUD panel.
             rect(c,9,9,342,37,0xFF080F20);rect(c,12,12,336,31,0xFF263651);
             text(c,"MONEDAS",22,33,13,0xFFFFE6A1);text(c,collected+"/8",108,34,17,0xFFFFD45C);
             text(c,collected==8?"PORTAL ABIERTO":"BUSCÁ LAS MONEDAS",174,32,10,collected==8?0xFF9DF0C7:0xFFD9E3F0);
             // Coins with shadow, rim, inset and sparkle.
             for(int i=0;i<coins.length;i++)if(!coins[i]){
-                float x=coinStart[i][0],y=coinStart[i][1];
-                rect(c,x-7,y-9,14,19,0xFF563516);rect(c,x-5,y-10,10,19,0xFFFFC94E);
-                rect(c,x-3,y-8,6,15,0xFFFFE88A);rect(c,x-1,y-6,2,11,0xFFFFF6C6);
-                rect(c,x+4,y-5,2,9,0xFFD9872E);rect(c,x-2,y-13,3,3,0xFFFFF4B0);
+                float x=coinStart[i][0],y=coinStart[i][1]+(float)Math.sin(anim*3.2+i*1.7)*3;
+                float turn=Math.abs((float)Math.cos(anim*4.5+i));
+                float half=2+turn*4;
+                rect(c,x-8,y-7,16,17,0xFF563516);
+                rect(c,x-half,y-10,half*2,20,0xFFFFB832);
+                rect(c,x-half+2,y-8,Math.max(1,half*2-4),16,0xFFFFE88A);
+                rect(c,x-1,y-6,2,12,0xFFFFF8D0);
+                rect(c,x+half-2,y-4,2,9,0xFFD9872E);
+                rect(c,x-2,y-14,3,3,0xFFFFFFFF);
+                if(((int)(anim*5+i)%4)==0)rect(c,x+9,y-11,3,3,0xFFFFF4B0);
             }
+            drawCoinBursts(c);
             drawHero(c,px,py);
             // Touch controls.
             rect(c,8,572,344,60,0xFF080F20);rect(c,11,575,338,54,0xFF253650);
@@ -168,27 +177,38 @@ public class MainActivity extends Activity {
         }
 
         void drawHero(Canvas c,float x,float y){
-            rect(c,x+3,y+34,24,4,0x66050A12);
-            rect(c,x+1,y+11,7,17,0xFF593A2D);rect(c,x+2,y+13,6,12,0xFF9B6241);
-            rect(c,x+4,y+4,20,12,0xFF101B31);
-            rect(c,x+2,y+8,24,11,0xFF126A78);rect(c,x+5,y+5,19,8,0xFF238C96);
-            rect(c,x+8,y+2,14,5,0xFF2AA9AE);rect(c,x+3,y+10,5,7,0xFF15515F);
-            rect(c,x+20,y+9,6,8,0xFF15515F);
-            rect(c,x+7,y+13,16,12,0xFFE9B98D);
-            rect(c,x+9,y+17,4,3,0xFF172238);rect(c,x+18,y+17,4,3,0xFF172238);
-            rect(c,x+14,y+20,4,2,0xFF9C5948);rect(c,x+11,y+23,9,2,0xFF704335);
-            rect(c,x+6,y+24,18,9,0xFFB66A4A);rect(c,x+4,y+26,22,8,0xFF25344D);
-            rect(c,x+2,y+31,10,5,0xFF111827);rect(c,x+16,y+31,11,5,0xFF111827);
-            rect(c,x+1,y+16,5,11,0xFF248B91);rect(c,x+23,y+16,5,11,0xFF248B91);
-            rect(c,x+12,y+25,5,3,0xFFFFD36A);rect(c,x+13,y+29,3,2,0xFF5B3C2B);
+            float step=(left||right)?(float)Math.sin(anim*13):0;
+            float bob=(left||right)?Math.abs(step)*1.4f:(float)Math.sin(anim*2.8)*.8f;
+            float jumpPose=Math.max(0,Math.min(1,-vy/570f));
+            float yy=y+bob-jumpPose*2;
+            // Long scarf and hair move independently from the body.
+            rect(c,x+3,yy+8,7,17,0xFF593A2D);rect(c,x+1+(int)(step*2),yy+13,5,11,0xFFB66A4A);
+            rect(c,x+3,yy+34,24,4,0x66050A12);
+            rect(c,x+4,yy+4,20,12,0xFF101B31);
+            rect(c,x+2,yy+8,24,11,0xFF126A78);rect(c,x+5,yy+5,19,8,0xFF238C96);
+            rect(c,x+8,yy+2,14,5,0xFF2AA9AE);rect(c,x+3,yy+10,5,7,0xFF15515F);
+            rect(c,x+20,yy+9,6,8,0xFF15515F);
+            rect(c,x+7,yy+13,16,12,0xFFE9B98D);
+            rect(c,x+9,yy+17,4,3,0xFF172238);rect(c,x+18,yy+17,4,3,0xFF172238);
+            rect(c,x+14,yy+20,4,2,0xFF9C5948);rect(c,x+11,yy+23,9,2,0xFF704335);
+            rect(c,x+6,yy+24,18,9,0xFFB66A4A);rect(c,x+4,yy+26,22,8,0xFF25344D);
+            // Alternating feet and swinging arms make the run cycle readable.
+            int leg=(int)(step*3);
+            rect(c,x+3+leg,yy+31,9,5,0xFF111827);rect(c,x+16-leg,yy+31,11,5,0xFF111827);
+            rect(c,x+1+(int)(jumpPose*3),yy+16+(int)(-step*2)-(int)(jumpPose*3),5,11,0xFF248B91);
+            rect(c,x+23-(int)(jumpPose*3),yy+16+(int)(step*2)-(int)(jumpPose*3),5,11,0xFF248B91);
+            rect(c,x+12,yy+25,5,3,0xFFFFD36A);rect(c,x+13,yy+29,3,2,0xFF5B3C2B);
+            // Tiny highlight on the hood.
+            rect(c,x+7,yy+7,3,2,0xFF83E1D1);
         }
         void drawWizard(Canvas c){
-            rect(c,329,42,5,94,0xFF4B3026);rect(c,327,44,9,5,0xFFB98750);
+            int staffWave=(int)(Math.sin(anim*3)*2);
+            rect(c,329+staffWave,42,5,94,0xFF4B3026);rect(c,327+staffWave,44,9,5,0xFFB98750);
             rect(c,322,34,18,16,0xFF563C91);rect(c,326,28,10,10,0xFFB9F6E4);
             rect(c,329,31,4,5,0xFFFFFFFF);
             rect(c,286,60,40,8,0xFF19152E);rect(c,292,52,30,10,0xFF33265E);
             rect(c,298,43,20,12,0xFF49367D);rect(c,303,34,12,13,0xFF604A9B);
-            rect(c,306,27,7,12,0xFF806BC4);rect(c,304,24,11,5,0xFFFFD36A);
+            rect(c,306,27+(int)(Math.sin(anim*2)*1.5),7,12,0xFF806BC4);rect(c,304,24,11,5,0xFFFFD36A);
             rect(c,301,64,23,20,0xFFE8B98E);
             rect(c,304,71,5,3,0xFF1C2033);rect(c,316,71,5,3,0xFF1C2033);
             rect(c,311,75,4,3,0xFF9B594A);
@@ -199,6 +219,48 @@ public class MainActivity extends Activity {
             rect(c,299,124,12,8,0xFFB58A69);rect(c,318,124,12,8,0xFFB58A69);
             rect(c,306,100,5,5,0xFFFFD36A);rect(c,317,100,5,5,0xFFFFD36A);
             rect(c,300,129,31,5,0xFF241E48);rect(c,305,92,17,3,0xFFEEE8E0);
+            // Beard tips, robe trim and a breathing idle animation.
+            int sway=(int)(Math.sin(anim*2.1)*2);
+            rect(c,304+sway,82,5,8,0xFFE8E1D5);rect(c,313+sway,84,5,7,0xFFE8E1D5);
+            rect(c,297,119,4,8,0xFFB99BEA);rect(c,326,119,4,8,0xFFB99BEA);
+            rect(c,309,57,3,3,0xFFFFE7A0);
+        }
+        void drawMagicEffects(Canvas c){
+            // A pulsing spell orb above the staff.
+            int pulse=(int)(Math.sin(anim*5)*2);
+            rect(c,324-pulse,20-pulse,10+pulse*2,10+pulse*2,0xFF4B8FB2);
+            rect(c,327,22,4,5,0xFFE7FFF1);
+            rect(c,326,17,2,3,0xFFB8F5E1);
+            rect(c,319,27,2,2,0xFFFFD878);rect(c,338,30,2,2,0xFF9CEBD5);
+            // Floating runes around the wizard and portal.
+            for(int i=0;i<8;i++){
+                float a=anim*1.1f+i*(float)Math.PI/4;
+                int x=306+(int)(Math.cos(a)*30),y=82+(int)(Math.sin(a)*24);
+                rect(c,x,y,3,3,(i%2==0)?0xFFFFD878:0xFF9CEBD5);
+                if(i%2==0)rect(c,x+1,y-3,1,2,0xFFFFF0B2);
+            }
+            // Ambient fireflies drift through the forest.
+            for(int i=0;i<10;i++){
+                int x=(int)((i*43+anim*(7+i%3)*5)%360);
+                int y=390+(int)(Math.sin(anim*1.8+i*2.4)*65)+(i%4)*22;
+                rect(c,x,y,2,2,0xFFB7E9A5);
+            }
+        }
+        void drawPortalAura(Canvas c){
+            float pulse=(float)(Math.sin(anim*3.5)*3);
+            if(collected==8){
+                rect(c,270-pulse,84-pulse,72+pulse*2,47+pulse*2,0x443FE6C0);
+                for(int i=0;i<6;i++){int yy=82+(int)((anim*24+i*13)%54);int xx=276+(i*11)%58;rect(c,xx,yy,2,4,0xFFB8F8D9);}
+            }else{
+                for(int i=0;i<4;i++){int yy=86+(int)((anim*12+i*14)%42);rect(c,280+i*14,yy,2,3,0xFF9A85C9);}
+            }
+        }
+        void drawCoinBursts(Canvas c){
+            long now=System.currentTimeMillis();
+            for(int i=0;i<burstAt.length;i++)if(burstAt[i]>0&&now-burstAt[i]<500){
+                float t=(now-burstAt[i])/500f;
+                for(int k=0;k<8;k++){double a=k*Math.PI/4;float x=burstX[i]+(float)Math.cos(a)*t*25;float y=burstY[i]+(float)Math.sin(a)*t*25;rect(c,x,y,3,3,0xFFFFE78A);}
+            }
         }
         void button(Canvas c,float x,float y,float w,float h,String label){
             rect(c,x,y+4,w,h,0xFF090F1D);rect(c,x,y,w,h,0xFF637EA2);
@@ -220,6 +282,7 @@ public class MainActivity extends Activity {
             round(c,28,170,304,285,12,0xFF263651);
             centered(c,"EL DUELO FINAL",180,213,20,0xFFFFD76A);
             centered(c,"El mago acepta tu desafío.",180,245,12,0xFFE4EAF3);
+            for(int i=0;i<12;i++){float a=anim+i*(float)Math.PI/6;int x=180+(int)(Math.cos(a)*112),y=320+(int)(Math.sin(a)*105);rect(c,x,y,3,3,0xFF9CEBD5);}
             drawDie(c,180,320,0);
             centered(c,"Tirá el dado para decidir",180,385,12,0xFFB9D8E4);
             button(c,88,410,184,48,"TIRAR DADO");
@@ -228,6 +291,7 @@ public class MainActivity extends Activity {
             rect(c,0,0,360,640,0xE6081020);
             centered(c,"¡EL MAGO TAMBIÉN JUEGA!",180,225,16,0xFFFFD76A);
             centered(c,"El destino está en tus manos...",180,253,11,0xFFE4EAF3);
+            centered(c,"SUERTE, AVENTURERO",180,285,10,0xFFFFD878);
             drawDie(c,180,345,dieSpin);
             centered(c,"...",180,414,20,0xFFB9D8E4);
         }
@@ -245,6 +309,7 @@ public class MainActivity extends Activity {
             }
             drawDie(c,180,355,0);
             if(mode==1)button(c,90,414,180,48,"JUGAR DE NUEVO");
+            if(mode==1)for(int i=0;i<18;i++){int x=(i*47+(int)(anim*22))%360,y=(i*31+(int)(anim*14))%560;rect(c,x,y,3,3,0xFFFFD878);}
         }
 
         @Override public boolean onTouchEvent(MotionEvent e){
