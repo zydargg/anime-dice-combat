@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
 
         void update(float dt){
             vx=left?-190:right?190:0;
-            if(jumpHeld&&onGround){vy=-570;onGround=false;}
+            
             float previousBottom=py+30;
             vy+=1150*dt;px+=vx*dt;px=Math.max(1,Math.min(337,px));py+=vy*dt;
             onGround=false;
@@ -261,7 +261,8 @@ public class MainActivity extends Activity {
             if(mode==4)return true;
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
                 left=y>570&&x<100;right=y>570&&x>=100&&x<195;
-                jumpHeld=y>570&&x>=235;
+                jumpHeld=false;
+                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=235&&onGround){vy=-570;onGround=false;}
                 return true;
             }
             if(a==MotionEvent.ACTION_UP){
