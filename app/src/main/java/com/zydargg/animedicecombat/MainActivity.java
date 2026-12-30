@@ -18,10 +18,10 @@ public class MainActivity extends Activity {
         final int W=360,H=640;
         final Random rng=new Random();
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
-        final float[][] platforms={{0,530,360,18},{28,440,112,12},{151,355,100,12},{38,270,104,12},{172,190,104,12},{258,130,92,12}};
-        final float[][] coinStart={{80,412},{188,327},{91,242},{218,162},{306,101},{35,494},{244,404},{154,300}};
+        final float[][] platforms={{0,530,360,18},{0,465,175,14},{185,380,115,14},{25,295,130,14},{170,210,120,14},{255,130,105,14}};
+        final float[][] coinStart={{80,438},{235,353},{90,268},{215,183},{305,102},{35,494},{265,438},{140,268}};
         boolean[] coins=new boolean[8];
-        float px=8,py=500,vx=0,vy=0;
+        float px=48,py=494,vx=0,vy=0;
         boolean left,right,jumpHeld,onGround=false;
         int collected=0,mode=0,die=1;
         long last=0,rollAt=0,resetAt=0;
@@ -32,7 +32,7 @@ public class MainActivity extends Activity {
         Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);}
 
         void reset(){
-            px=8;py=500;vx=vy=0;left=right=jumpHeld=false;onGround=false;
+            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=false;
             collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;
             message="¡Juntá las 8 monedas y abrí el portal!";last=System.currentTimeMillis();
             invalidate();
@@ -69,20 +69,20 @@ public class MainActivity extends Activity {
         void update(float dt){
             vx=left?-190:right?190:0;
             
-            float previousBottom=py+30;
+            float previousBottom=py+36;
             vy+=1150*dt;px+=vx*dt;px=Math.max(1,Math.min(337,px));py+=vy*dt;
             onGround=false;
             if(vy>=0){
                 for(float[] a:platforms){
                     float l=a[0],top=a[1],r=a[0]+a[2];
-                    if(px+22>l+1&&px<r-1&&previousBottom<=top+1&&py+30>=top){
+                    if(px+28>l+1&&px<r-1&&previousBottom<=top+1&&py+30>=top){
                         py=top-30;vy=0;onGround=true;
                     }
                 }
             }
             if(py>555){px=8;py=500;vy=0;message="¡Ups! Volviste al suelo.";}
             for(int i=0;i<coins.length;i++)if(!coins[i]){
-                float dx=px+11-coinStart[i][0],dy=py+15-coinStart[i][1];
+                float dx=px+11-coinStart[i][0],dy=py+18-coinStart[i][1];
                 if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;message="¡Moneda! "+collected+"/8";}
             }
             if(px+22>280&&px<338&&py<132&&py+30>75){
@@ -168,38 +168,38 @@ public class MainActivity extends Activity {
         }
 
         void drawHero(Canvas c,float x,float y){
-            rect(c,x+2,y+29,21,4,0x66050A12);
-            // Backpack and hood.
-            rect(c,x+2,y+7,5,16,0xFF7C493A);rect(c,x+1,y+10,4,10,0xFFD38A50);
-            rect(c,x+4,y+1,15,8,0xFF172238);rect(c,x+3,y+5,17,11,0xFF276D79);
-            rect(c,x+5,y+5,13,8,0xFF3FA7A0);rect(c,x+7,y+7,3,3,0xFF101827);
-            rect(c,x+14,y+7,3,3,0xFF101827);rect(c,x+8,y+12,7,3,0xFFE7B58B);
-            rect(c,x+5,y+15,13,7,0xFFB96E4C);rect(c,x+3,y+20,17,8,0xFF28334D);
-            rect(c,x+2,y+26,8,4,0xFF111827);rect(c,x+13,y+26,9,4,0xFF111827);
-            rect(c,x,y+12,4,10,0xFF3FA7A0);rect(c,x+19,y+12,4,10,0xFF3FA7A0);
-            rect(c,x+5,y+22,4,2,0xFFFFD36A);
+            rect(c,x+3,y+34,24,4,0x66050A12);
+            rect(c,x+1,y+11,7,17,0xFF593A2D);rect(c,x+2,y+13,6,12,0xFF9B6241);
+            rect(c,x+4,y+4,20,12,0xFF101B31);
+            rect(c,x+2,y+8,24,11,0xFF126A78);rect(c,x+5,y+5,19,8,0xFF238C96);
+            rect(c,x+8,y+2,14,5,0xFF2AA9AE);rect(c,x+3,y+10,5,7,0xFF15515F);
+            rect(c,x+20,y+9,6,8,0xFF15515F);
+            rect(c,x+7,y+13,16,12,0xFFE9B98D);
+            rect(c,x+9,y+17,4,3,0xFF172238);rect(c,x+18,y+17,4,3,0xFF172238);
+            rect(c,x+14,y+20,4,2,0xFF9C5948);rect(c,x+11,y+23,9,2,0xFF704335);
+            rect(c,x+6,y+24,18,9,0xFFB66A4A);rect(c,x+4,y+26,22,8,0xFF25344D);
+            rect(c,x+2,y+31,10,5,0xFF111827);rect(c,x+16,y+31,11,5,0xFF111827);
+            rect(c,x+1,y+16,5,11,0xFF248B91);rect(c,x+23,y+16,5,11,0xFF248B91);
+            rect(c,x+12,y+25,5,3,0xFFFFD36A);rect(c,x+13,y+29,3,2,0xFF5B3C2B);
         }
-
         void drawWizard(Canvas c){
-            // Staff and glowing crystal.
-            rect(c,325,50,4,85,0xFF5B3C2B);rect(c,323,48,8,5,0xFFB98750);
-            rect(c,320,42,13,12,0xFF6D5AB1);rect(c,323,39,7,4,0xFFB9F6E4);
-            rect(c,293,60,27,9,0xFF17172C);
-            // Broad pointed hat.
-            rect(c,290,55,31,7,0xFF382B67);rect(c,294,48,23,8,0xFF55418E);
-            rect(c,299,40,14,10,0xFF6D58AD);rect(c,304,33,5,10,0xFF806BC4);
-            rect(c,302,30,9,5,0xFFFFD36A);rect(c,307,24,3,7,0xFFB9F6E4);
-            // Face, beard, robe and sleeves.
-            rect(c,298,61,17,15,0xFFE8B98E);rect(c,300,66,4,3,0xFF1C2033);
-            rect(c,309,66,4,3,0xFF1C2033);rect(c,304,70,5,2,0xFF9B594A);
-            rect(c,301,74,12,8,0xFFE5E1D7);
-            rect(c,294,78,26,31,0xFF49377E);rect(c,290,83,8,20,0xFF34275F);
-            rect(c,316,82,8,21,0xFF34275F);rect(c,298,84,18,21,0xFF6952A5);
-            rect(c,303,88,8,17,0xFF32285D);rect(c,298,106,8,5,0xFFB58A69);
-            rect(c,312,106,8,5,0xFFB58A69);rect(c,301,92,4,4,0xFFFFD36A);
-            rect(c,312,92,4,4,0xFFFFD36A);rect(c,296,110,24,4,0xFF241E48);
+            rect(c,329,42,5,94,0xFF4B3026);rect(c,327,44,9,5,0xFFB98750);
+            rect(c,322,34,18,16,0xFF563C91);rect(c,326,28,10,10,0xFFB9F6E4);
+            rect(c,329,31,4,5,0xFFFFFFFF);
+            rect(c,286,60,40,8,0xFF19152E);rect(c,292,52,30,10,0xFF33265E);
+            rect(c,298,43,20,12,0xFF49367D);rect(c,303,34,12,13,0xFF604A9B);
+            rect(c,306,27,7,12,0xFF806BC4);rect(c,304,24,11,5,0xFFFFD36A);
+            rect(c,301,64,23,20,0xFFE8B98E);
+            rect(c,304,71,5,3,0xFF1C2033);rect(c,316,71,5,3,0xFF1C2033);
+            rect(c,311,75,4,3,0xFF9B594A);
+            rect(c,299,80,28,13,0xFFE5E1D7);rect(c,303,88,20,8,0xFFBFC6D0);
+            rect(c,294,91,38,36,0xFF382967);rect(c,298,94,30,30,0xFF57418E);
+            rect(c,288,96,10,26,0xFF2E2455);rect(c,327,96,10,26,0xFF2E2455);
+            rect(c,304,98,18,26,0xFF7960B8);rect(c,311,100,5,22,0xFF33275F);
+            rect(c,299,124,12,8,0xFFB58A69);rect(c,318,124,12,8,0xFFB58A69);
+            rect(c,306,100,5,5,0xFFFFD36A);rect(c,317,100,5,5,0xFFFFD36A);
+            rect(c,300,129,31,5,0xFF241E48);rect(c,305,92,17,3,0xFFEEE8E0);
         }
-
         void button(Canvas c,float x,float y,float w,float h,String label){
             rect(c,x,y+4,w,h,0xFF090F1D);rect(c,x,y,w,h,0xFF637EA2);
             rect(c,x+3,y+3,w-6,h-7,0xFF344B6C);
