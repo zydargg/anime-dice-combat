@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.*;
 import android.view.*;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import java.util.Random;
 import java.util.HashMap;
 import java.io.InputStream;
@@ -26,7 +28,8 @@ public class MainActivity extends Activity {
         boolean[] coins=new boolean[8];
         float px=48,py=494,vx=0,vy=0;
         boolean left,right,jumpHeld,onGround=false;
-        int collected=0,mode=0,die=1;
+        int collected=0,mode=5,die=1;
+        ToneGenerator tones;
         long last=0,rollAt=0,resetAt=0;
         float dieSpin=0,anim=0;
         final float[] burstX=new float[8],burstY=new float[8];
@@ -34,7 +37,7 @@ public class MainActivity extends Activity {
         String message="¡Juntá las 8 monedas!";
         float scale=1,ox=0,oy=0;
 
-        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();}
+        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();try{tones=new ToneGenerator(AudioManager.STREAM_MUSIC,32);}catch(Exception ignored){}}
 
         void loadSprites(){
             String[] names={"hero_idle","hero_run","hero_jump","wizard","coin","portal","die","tree"};
@@ -129,7 +132,7 @@ public class MainActivity extends Activity {
             }
             for(int i=0;i<coins.length;i++)if(!coins[i]){
                 float dx=px+11-coinStart[i][0],dy=py+18-coinStart[i][1];
-                if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;burstX[i]=coinStart[i][0];burstY[i]=coinStart[i][1];burstAt[i]=System.currentTimeMillis();message="¡Moneda! "+collected+"/8";}
+                if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_BEEP,110);burstX[i]=coinStart[i][0];burstY[i]=coinStart[i][1];burstAt[i]=System.currentTimeMillis();message="¡Moneda! "+collected+"/8";}
             }
             if(px+28>280&&px<338&&py<132&&py+36>75){
                 if(collected==8){mode=3;left=right=jumpHeld=false;message="¡El portal está abierto!";}
@@ -316,7 +319,7 @@ public class MainActivity extends Activity {
             centered(c,label,x+w/2,y+h/2+6,label.length()>3?12:25,0xFFF7F1E4);
         }
         void drawDie(Canvas c,float cx,float cy,float rot){
-            c.save();c.rotate((float)Math.sin(rot)*18,cx,cy);
+            c.save();float wobble=(float)Math.cos(rot*1.7);c.rotate(rot*155,cx,cy);c.scale(0.72f+Math.abs(wobble)*0.28f,1,cx,cy);
             if(sprites.containsKey("die")){
                 drawSprite(c,"die",cx-43,cy-43,86,86);
                 centered(c,String.valueOf(die),cx,cy+11,24,0xFF29243B);
@@ -380,12 +383,12 @@ public class MainActivity extends Activity {
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
                 left=y>570&&x<100;right=y>570&&x>=100&&x<195;
                 jumpHeld=false;
-                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=235&&onGround){vy=-570;onGround=false;}
+                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=235&&onGround){vy=-570;onGround=false;if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_ACK,70);}
                 return true;
             }
             if(a==MotionEvent.ACTION_UP){
                 left=right=jumpHeld=false;
-                if(y>570&&x>=235&&onGround){vy=-570;onGround=false;}
+                if(y>570&&x>=235&&onGround){vy=-570;onGround=false;if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_ACK,70);}
                 return true;
             }
             return true;
