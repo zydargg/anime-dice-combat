@@ -12,7 +12,6 @@ import android.media.AudioFormat;
 import android.content.res.AssetFileDescriptor;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
-import java.util.Random;
 import java.util.HashMap;
 import java.io.InputStream;
 
@@ -26,7 +25,6 @@ public class MainActivity extends Activity {
 
     class Game extends View {
         final int W=360,H=640;
-        final Random rng=new Random();
         final HashMap<String,Bitmap> sprites=new HashMap<>();
         Bitmap forestBackground,titleBackground,tileAtlas,detailsAtlas;
         SoundPool soundPool;
@@ -37,17 +35,18 @@ public class MainActivity extends Activity {
         boolean ambientReady=false,ambientRequested=false;
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         float[][] platforms={{0,530,360,18},{0,465,175,14},{185,380,115,14},{25,295,130,14},{170,210,120,14},{255,130,105,14}};
+        float[] platformBaseX=new float[0],platformAmplitude=new float[0];
         float[][] coinStart={{80,438},{235,353},{90,268},{215,183},{245,102},{35,494},{265,438},{140,268}};
         int level=1;
         boolean[] coins=new boolean[8];
         float px=48,py=494,vx=0,vy=0;
         boolean left,right,jumpHeld,onGround=false;
-        int collected=0,mode=5,die=1;
+        int collected=0,mode=5;
         ToneGenerator tones;
         TextToSpeech voice;
         boolean voiceReady=false,questionPapayaNext=false,jumpJoderNext=false;
-        long last=0,rollAt=0,resetAt=0;
-        float dieSpin=0,anim=0;
+        long last=0;
+        float anim=0;
         // Enemigos y proyectiles: el mago dispara a ambos lados cada dos segundos.
         final float[] vampX=new float[4],vampY=new float[4],vampV=new float[4];
         final boolean[] vampAlive=new boolean[4],vampVertical=new boolean[4];
@@ -109,13 +108,14 @@ public class MainActivity extends Activity {
             else if(level==5){platforms=new float[][]{{0,530,360,18},{5,458,62,14},{90,402,58,14},{178,345,58,14},{265,288,60,14},{185,226,58,14},{90,164,58,14},{235,105,115,14}};coinStart=new float[][]{{35,431},{119,375},{207,318},{295,261},{214,199},{119,137},{275,78},{150,375}};}
             else if(level==6){platforms=new float[][]{{0,530,360,18},{15,463,54,14},{105,408,52,14},{195,350,54,14},{285,292,60,14},{210,230,54,14},{115,168,54,14},{15,108,70,14},{220,62,125,14}};coinStart=new float[][]{{42,436},{131,381},{221,323},{310,265},{238,203},{142,141},{50,81},{180,381}};}
             else{platforms=new float[][]{{0,530,360,18},{5,465,50,14},{78,410,50,14},{155,355,50,14},{232,300,50,14},{305,245,50,14},{235,185,52,14},{145,125,52,14},{45,70,75,14},{240,35,110,14}};coinStart=new float[][]{{30,438},{103,383},{180,328},{257,273},{330,218},{260,158},{170,98},{80,43}};}
-            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;redButtonLatched=false;for(int i=0;i<8;i++)burstAt[i]=0;
+            platformBaseX=new float[platforms.length];platformAmplitude=new float[platforms.length];
+            for(int i=0;i<platforms.length;i++){platformBaseX[i]=platforms[i][0];if(level>=8&&i>0&&i<platforms.length-1&&i%2==0)platformAmplitude[i]=22+(level-8)*5;}
+            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;redButtonLatched=false;for(int i=0;i<8;i++)burstAt[i]=0;
             for(int i=0;i<4;i++){vampAlive[i]=i<Math.min(level,4);vampX[i]=65+i*72;int pi=Math.min(1+i,platforms.length-1);vampY[i]=platforms[pi][1]-31;vampBaseY[i]=vampY[i];vampVertical[i]=level>=6&&(i==1||i==3);vampV[i]=(i%2==0?1:-1)*(62+i*13+(level-1)*7);}
             for(int i=0;i<8;i++)fireActive[i]=false;nextFireAt=System.currentTimeMillis()+2000;
             message="¡Juntá las 8 monedas y buscá el portal!";last=System.currentTimeMillis();invalidate();
         }
         void reset(){startLevel(level);}
-        void speakCaray(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.85f);voice.speak("ay caray",TextToSpeech.QUEUE_FLUSH,b,"caray");}}
         void speakJumpLine(){if(voiceReady){String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá","Estos vampiritos del orto","Fuego para todos imbéciles"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
         void speakQuestion(){if(voiceReady){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito","Santos saltamontes","mi papá me pegaba con un fierro","Ayer me caí a un pozo","Perdí la casa apostando"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
         void activateQuestion(){speakQuestion();questionPresses++;if(questionPresses%3==0){fairyForm=!fairyForm;message=fairyForm?"¡Te convertiste en hadita!":"¡Volviste a ser el mago!";}}
@@ -139,23 +139,16 @@ public class MainActivity extends Activity {
             float dt=Math.min(.033f,Math.max(0,(now-last)/1000f));last=now;anim+=dt;
             if(mode==0)update(dt);
             if(mode==5){drawIntro(real);drawFairy(real,180,350);real.restore();postInvalidateDelayed(40);return;}
-            if(mode==4){
-                dieSpin+=(float)(dt*11);
-                if(now-rollAt>1550){mode=die>=4?1:2;playFx(die>=4?winSound:loseSound);speakCaray();if(mode==2)resetAt=now+2700;}
-            }
-            if(mode==2&&now>resetAt)reset();
             drawWorld(real);
-            if(mode==3)drawChallenge(real);
-            if(mode==4)drawRolling(real);
-            if(mode==1||mode==2)drawEnd(real);
+            if(mode==1)drawEnd(real);
             drawFairy(real,55,405);
             real.restore();
-            if(mode==0||mode==2||mode==3||mode==4||mode==1)postInvalidateDelayed(16);
+            if(mode==0||mode==1)postInvalidateDelayed(16);
         }
 
         void update(float dt){
+            for(int i=0;i<platforms.length;i++)if(platformAmplitude[i]>0){float oldX=platforms[i][0];float newX=platformBaseX[i]+(float)Math.sin(anim*1.35+i*1.7)*platformAmplitude[i];if(onGround&&Math.abs((py+36)-platforms[i][1])<2&&px+28>oldX&&px<oldX+platforms[i][2])px+=newX-oldX;platforms[i][0]=newX;}
             vx=left?-190:right?190:0;
-            
             float previousBottom=py+36;
             vy+=1150*dt;
             px+=vx*dt;
@@ -195,7 +188,7 @@ public class MainActivity extends Activity {
             // Meta: tocar físicamente al mago. La zona coincide con su cuerpo
             // y evita que el acceso dependa de un portal invisible o de un pixel exacto.
             float[] topPlatform=platforms[platforms.length-1];float portalX=Math.max(2,Math.min(291,topPlatform[0]+(topPlatform[2]-67)/2));float portalY=topPlatform[1]-99;boolean touchingPortal=px+28>portalX&&px<portalX+67&&py+36>portalY&&py<portalY+104;
-            if(touchingPortal){if(collected==8){mode=3;left=right=jumpHeld=false;playFx(portalSound);message="¡Entraste al portal!";}else message="Te faltan "+(8-collected)+" monedas.";}
+            if(touchingPortal){if(collected==8){mode=1;left=right=jumpHeld=false;playFx(portalSound);playFx(winSound);message="¡Nivel superado!";}else message="Te faltan "+(8-collected)+" monedas.";}
             boolean onRedButton=px+28>302&&px<330&&py+36>=510&&py+36<=538;
             if(onRedButton&&!redButtonLatched){redButtonLatched=true;activateQuestion();}if(!onRedButton)redButtonLatched=false;
         }
@@ -250,6 +243,7 @@ public class MainActivity extends Activity {
             rect(c,8,572,344,60,0xFF080F20);rect(c,11,575,338,54,0xFF253650);
             button(c,19,582,76,40,"◀");button(c,105,582,76,40,"▶");button(c,195,582,43,40,"?");button(c,250,579,94,46,"SALTAR");
             if(mode==0&&collected<8)centered(c,message,180,560,10,0xFFFFE5A0);
+            if(level>=8)centered(c,"PLATAFORMAS MOVILES",180,76,9,0xFFFFD58A);
         }
 
         void drawHero(Canvas c,float x,float y){if(fairyForm)drawPlayerFairy(c,x,y);else drawPlayerWizard(c,x,y);}
@@ -306,27 +300,6 @@ public class MainActivity extends Activity {
             rect(c,x+3,y+3,w-6,h-7,0xFF344B6C);
             centered(c,label,x+w/2,y+h/2+6,label.length()>3?12:25,0xFFF7F1E4);
         }
-        void drawDie(Canvas c,float cx,float cy,float rot){
-            int face=die;
-            if(rot>0.01f)face=1+(((int)(rot*2.15f))%6);
-            c.save();c.rotate(rot*180,cx,cy);
-            float pulse=rot>0.01f?Math.abs((float)Math.sin(rot*3))*5:0;
-            float size=72+pulse;
-            round(c,cx-size/2+4,cy-size/2+7,size,size,11,0xFF080D18);
-            round(c,cx-size/2,cy-size/2,size,size,10,0xFFB7B7A9);
-            round(c,cx-size/2+3,cy-size/2+3,size-6,size-6,8,0xFFFFF5D9);
-            rect(c,cx-size/2+8,cy-size/2+7,size-16,3,0xFFFFFFFF);
-            rect(c,cx-size/2+7,cy-size/2+8,3,size-16,0xFFE1D9C5);
-            float d=size*.22f,r=5.2f;
-            float[][] spots={{-d,-d},{d,-d},{-d,d},{d,d},{0,0},{-d,0},{d,0}};
-            int[][] layouts={{4},{0,3},{0,4,3},{0,1,2,3},{0,1,2,3,4},{0,1,2,3,5,6}};
-            for(int idx:layouts[face-1]){float xx=cx+spots[idx][0],yy=cy+spots[idx][1];
-                p.setColor(0xFF252D3A);p.setStyle(Paint.Style.FILL);p.setAntiAlias(false);
-                c.drawCircle(xx+1,yy+1,r+1,p);p.setColor(0xFF343C49);c.drawCircle(xx,yy,r,p);
-            }
-            c.restore();
-        }
-
         void drawFairy(Canvas c,float x,float y){
             float flap=(float)Math.sin(anim*19)*8;float yy=y+(float)Math.sin(anim*2.4f)*5;
             round(c,x-13,yy-9-flap*.35f,12,10,5,0xA9D9F4E8);round(c,x+2,yy-9+flap*.35f,12,10,5,0xA9D9F4E8);
@@ -347,54 +320,28 @@ public class MainActivity extends Activity {
             centered(c,"TOCÁ JUGAR PARA COMENZAR",180,570,9,0xFFB8CBAF);
         }
 
-        void drawChallenge(Canvas c){
-            rect(c,0,0,360,640,0xE6081020);
-            round(c,28,170,304,285,12,0xFF263651);
-            centered(c,"EL DUELO FINAL",180,213,20,0xFFFFD76A);
-            centered(c,"El mago acepta tu desafío.",180,245,12,0xFFE4EAF3);
-            for(int i=0;i<12;i++){float a=anim+i*(float)Math.PI/6;int x=180+(int)(Math.cos(a)*112),y=320+(int)(Math.sin(a)*105);rect(c,x,y,3,3,0xFF9CEBD5);}
-            drawDie(c,180,320,0);
-            centered(c,"Tirá el dado para decidir",180,385,12,0xFFB9D8E4);
-            button(c,88,410,184,48,"TIRAR DADO");
-        }
-        void drawRolling(Canvas c){
-            rect(c,0,0,360,640,0xE6081020);
-            centered(c,"¡EL MAGO TAMBIÉN JUEGA!",180,225,16,0xFFFFD76A);
-            centered(c,"El destino está en tus manos...",180,253,11,0xFFE4EAF3);
-            centered(c,"SUERTE, AVENTURERO",180,285,10,0xFFFFD878);
-            drawDie(c,180,345,dieSpin);
-            centered(c,"...",180,414,20,0xFFB9D8E4);
-        }
         void drawEnd(Canvas c){
             rect(c,0,0,360,640,0xE6081020);
             round(c,25,180,310,280,12,0xFF263651);
-            if(mode==1){
-                centered(c,level<7?"¡NIVEL "+level+" SUPERADO!":"¡GANASTE!",180,232,level<3?20:30,0xFFFFD45C);
-                centered(c,level<7?"El mago te deja pasar.":"¡Las monedas son tuyas!",180,265,13,0xFFB9F6D7);
-                centered(c,level<7?"¡Siguiente desafío!":"¡Completaste los siete niveles!",180,289,11,0xFFE4EAF3);
+            if(level<10){
+                centered(c,"¡NIVEL "+level+" SUPERADO!",180,232,20,0xFFFFD45C);
+                centered(c,"El mago te deja pasar.",180,265,13,0xFFB9F6D7);
+                centered(c,"¡Siguiente desafío!",180,289,11,0xFFE4EAF3);
+                button(c,90,414,180,48,"NIVEL "+(level+1));
             }else{
-                centered(c,"¡TE GANÓ EL MAGO!",180,232,22,0xFFFF9B83);
-                centered(c,"Salió "+die+".",180,265,15,0xFFE4EAF3);
-                centered(c,"El nivel se reiniciará...",180,290,11,0xFFFFD6A0);
+                centered(c,"¡GANASTE!",180,232,30,0xFFFFD45C);
+                centered(c,"¡Completaste los diez niveles!",180,265,12,0xFFB9F6D7);
+                centered(c,"La aventura ha terminado.",180,289,11,0xFFE4EAF3);
+                button(c,90,414,180,48,"VOLVER A JUGAR");
             }
-            drawDie(c,180,355,0);
-            if(mode==1)button(c,90,414,180,48,level<7?"NIVEL "+(level+1):"VOLVER AL NIVEL 1");
-            if(mode==1)for(int i=0;i<18;i++){int x=(i*47+(int)(anim*22))%360,y=(i*31+(int)(anim*14))%560;rect(c,x,y,3,3,0xFFFFD878);}
+            for(int i=0;i<18;i++){int x=(i*47+(int)(anim*22))%360,y=(i*31+(int)(anim*14))%560;rect(c,x,y,3,3,0xFFFFD878);}
         }
 
         @Override public boolean onTouchEvent(MotionEvent e){
             float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
             int a=e.getActionMasked();
             if(mode==5){if(a==MotionEvent.ACTION_UP&&y>=360&&y<=470){stopIntroMusic();mode=0;last=System.currentTimeMillis();if(voiceReady)voice.speak("AY CARAY",TextToSpeech.QUEUE_FLUSH,null,"aycaray");ambientRequested=true;startAmbient();invalidate();}return true;}
-            if(mode==3){
-                if(a==MotionEvent.ACTION_UP&&y>=400&&y<=475&&x>=75&&x<=285){
-                    die=1+rng.nextInt(6);dieSpin=0;rollAt=System.currentTimeMillis();mode=4;invalidate();
-                }
-                return true;
-            }
-            if(mode==1){if(a==MotionEvent.ACTION_UP){if(level<7)startLevel(level+1);else startLevel(1);}return true;}
-            if(mode==2)return true;
-            if(mode==4)return true;
+            if(mode==1){if(a==MotionEvent.ACTION_UP){if(level<10)startLevel(level+1);else startLevel(1);}return true;}
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
                 left=y>570&&x<100;right=y>570&&x>=100&&x<195;
                 jumpHeld=false;
