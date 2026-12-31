@@ -97,7 +97,7 @@ public class MainActivity extends Activity {
         void reset(){startLevel(level);}
         void speakCaray(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.85f);voice.speak("ay caray",TextToSpeech.QUEUE_FLUSH,b,"caray");}}
         void speakJumpLine(){if(voiceReady){String line=jumpJoderNext?"joder hombre":"ay caray";jumpJoderNext=!jumpJoderNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
-        void speakQuestion(){if(voiceReady){String line=questionPapayaNext?"dame la papaya":"hoy fui al pelotero";questionPapayaNext=!questionPapayaNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
+        void speakQuestion(){if(voiceReady){String line=questionPapayaNext?"dame la papaia":"hoy fui al pelotero";questionPapayaNext=!questionPapayaNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
         void color(int c){
             p.setColor(c);
             p.setStyle(Paint.Style.FILL);p.setStrokeWidth(1);p.setAntiAlias(false);
@@ -164,7 +164,10 @@ public class MainActivity extends Activity {
                 float dx=px+11-coinStart[i][0],dy=py+18-coinStart[i][1];
                 if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;playFx(coinSound);burstX[i]=coinStart[i][0];burstY[i]=coinStart[i][1];burstAt[i]=System.currentTimeMillis();message="¡Moneda! "+collected+"/8";}
             }
-            if(px+28>270&&px<358&&py<142&&py+36>65){
+            // Meta: tocar físicamente al mago. La zona coincide con su cuerpo
+            // y evita que el acceso dependa de un portal invisible o de un pixel exacto.
+            boolean touchingWizard=px+28>285&&px<345&&py+36>35&&py<135;
+            if(touchingWizard){
                 if(collected==8){mode=3;left=right=jumpHeld=false;playFx(portalSound);message="¡Llegaste hasta el mago!";}
                 else message="Te faltan "+(8-collected)+" monedas.";
             }
