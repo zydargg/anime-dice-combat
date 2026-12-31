@@ -183,7 +183,9 @@ public class MainActivity extends Activity {
 
         void drawWorld(Canvas c){
             // Original painted forest backdrop, with the animated game layer drawn above it.
-            if(forestBackground!=null){p.setColor(Color.WHITE);p.setAntiAlias(false);p.setFilterBitmap(false);c.drawBitmap(forestBackground,null,new Rect(0,0,360,640),p);}else rect(c,0,0,360,640,0xFF111B38);\n            // Cada nivel recibe una paleta ambiental propia sin alterar los sprites ni la jugabilidad.\n            if(level==2)rect(c,0,0,360,640,0x443B78B8);else if(level==3)rect(c,0,0,360,640,0x44D18A39);else if(level>=4)rect(c,0,0,360,640,0x554D347F);
+            if(forestBackground!=null){p.setColor(Color.WHITE);p.setAntiAlias(false);p.setFilterBitmap(false);c.drawBitmap(forestBackground,null,new Rect(0,0,360,640),p);}else rect(c,0,0,360,640,0xFF111B38);
+            // Cada nivel recibe una paleta ambiental propia sin alterar los sprites ni la jugabilidad.
+            if(level==2)rect(c,0,0,360,640,0x443B78B8);else if(level==3)rect(c,0,0,360,640,0x44D18A39);else if(level>=4)rect(c,0,0,360,640,0x554D347F);
             // The forest painting stays visible; layered foliage sprites add depth.
             if(detailsAtlas!=null){
                 drawDetail(c,0,4,430,58,105);drawDetail(c,1,300,395,54,88);
