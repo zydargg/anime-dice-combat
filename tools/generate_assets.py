@@ -70,13 +70,46 @@ for i in range(60):t.rect(random.randrange(360),random.randrange(120,570),2,2,(2
 t.save("title_art.png")
 # Sprite atlas: 4 columns x 2 rows of 64px sprites.
 s=P(256,128)
-def hero(x,pose):
- s.rect(x+18,8,28,13,ink);s.rect(x+23,5,18,7,(71,85,68,255));s.rect(x+23,16,18,17,skin);s.rect(x+25,22,4,3,ink);s.rect(x+35,22,4,3,ink);s.rect(x+20,31,24,19,(58,112,119,255));s.rect(x+24,34,16,13,(80,145,137,255));s.rect(x+15,34,7,13,skin);s.rect(x+42,33,7,14,skin)
- if pose==1:s.rect(x+18,49,10,10,brown);s.rect(x+36,45,10,11,brown);s.rect(x+10,58,20,4,ink);s.rect(x+38,55,16,4,ink)
- elif pose==2:s.rect(x+17,47,12,8,brown);s.rect(x+36,47,12,8,brown);s.rect(x+11,53,15,5,ink);s.rect(x+40,53,15,5,ink)
- else:s.rect(x+22,49,9,10,brown);s.rect(x+34,49,9,10,brown);s.rect(x+19,58,14,4,ink);s.rect(x+33,58,14,4,ink)
-hero(0,0);hero(64,1);hero(128,2)
-s.rect(207,3,34,13,(31,55,85,255));s.poly([(204,14),(224,0),(244,14)],(44,88,129,255));s.rect(216,16,18,15,skin);s.rect(218,22,4,3,ink);s.rect(228,22,4,3,ink);s.rect(211,30,28,28,blue);s.rect(216,34,18,20,(91,151,190,255));s.rect(245,14,5,47,brown);s.oval(242,8,12,12,gold,ink)
+# Hero sprites: original 16-bit handheld RPG look, three poses.
+def hero_sprite(x, pose):
+ # crisp dark outline / boots
+ s.rect(x+17,7,30,18,ink);s.rect(x+20,4,24,9,(57,43,35,255))
+ s.rect(x+17,13,30,18,(57,43,35,255));s.rect(x+20,12,24,18,(57,43,35,255))
+ # face, ears, hair fringe
+ s.rect(x+19,17,26,18,skin);s.rect(x+16,20,4,8,skin);s.rect(x+44,20,4,8,skin)
+ s.rect(x+18,13,28,7,(67,49,36,255));s.rect(x+20,10,8,7,(67,49,36,255));s.rect(x+34,9,9,8,(67,49,36,255))
+ s.rect(x+23,23,4,4,ink);s.rect(x+37,23,4,4,ink);s.rect(x+30,29,5,2,(150,82,66,255))
+ # neck and detailed teal tunic with cream collar
+ s.rect(x+28,34,10,6,skin);s.rect(x+17,37,30,18,ink);s.rect(x+20,38,24,16,(47,91,119,255))
+ s.poly([(x+27,37),(x+34,37),(x+31,44)],cream)
+ s.rect(x+22,44,20,8,(67,126,151,255));s.rect(x+30,44,3,9,gold)
+ # belt / small satchel
+ s.rect(x+19,51,26,4,(105,69,43,255));s.rect(x+39,45,8,11,(116,76,48,255));s.rect(x+40,47,6,5,gold)
+ # arms and boots animated by pose
+ if pose==1:
+  s.rect(x+11,37,9,15,skin);s.rect(x+44,34,9,14,skin)
+  s.rect(x+18,55,11,6,brown);s.rect(x+35,53,11,8,brown)
+  s.rect(x+13,59,17,4,ink);s.rect(x+34,58,17,4,ink)
+ elif pose==2:
+  s.rect(x+13,36,8,13,skin);s.rect(x+44,35,8,13,skin)
+  s.rect(x+19,54,11,7,brown);s.rect(x+35,54,11,7,brown)
+  s.rect(x+16,60,16,4,ink);s.rect(x+34,60,16,4,ink)
+ else:
+  s.rect(x+12,39,9,13,skin);s.rect(x+43,39,9,13,skin)
+  s.rect(x+21,55,10,7,brown);s.rect(x+34,55,10,7,brown)
+  s.rect(x+18,60,15,4,ink);s.rect(x+33,60,15,4,ink)
+ # cloak/scarf accent and highlights
+ s.rect(x+16,34,5,13,(179,72,53,255));s.rect(x+42,34,5,13,(179,72,53,255))
+ s.rect(x+22,40,3,3,(131,181,184,255));s.rect(x+38,40,3,3,(131,181,184,255))
+hero_sprite(0,0);hero_sprite(64,1);hero_sprite(128,2)
+# Blue-robed wizard sprite, with pointed hat, beard, robe folds and staff.
+s.rect(207,20,40,42,ink);s.poly([(207,25),(224,0),(247,25)],(35,76,126,255));s.poly([(215,20),(224,5),(238,21)],(62,119,173,255))
+s.rect(214,24,22,5,gold);s.rect(217,29,17,16,skin);s.rect(214,33,4,8,skin);s.rect(234,33,4,8,skin)
+s.rect(219,34,3,3,ink);s.rect(230,34,3,3,ink)
+s.poly([(216,42),(238,42),(235,55),(219,55)],cream);s.rect(220,44,13,4,(180,180,168,255))
+s.poly([(210,53),(242,53),(251,63),(202,63)],(27,68,115,255));s.poly([(218,54),(233,54),(228,63),(222,63)],(74,132,184,255))
+s.rect(208,49,7,11,(23,51,91,255));s.rect(240,49,7,11,(23,51,91,255));s.rect(221,57,9,4,gold)
+s.rect(250,21,4,42,brown);s.oval(245,12,14,14,gold,ink);s.rect(249,8,5,5,(179,235,227,255))
 s.oval(20,70,28,48,gold,ink);s.oval(25,75,18,38,(255,223,121,255),(170,117,40,255));s.rect(31,82,5,23,(193,133,44,255))
 s.rect(75,69,43,57,ink);s.rect(80,74,33,52,(79,119,91,255));s.rect(85,80,23,46,(74,145,140,255));s.rect(90,88,13,38,(174,222,180,255))
 s.rect(140,74,42,42,ink);s.rect(145,69,32,40,cream)
