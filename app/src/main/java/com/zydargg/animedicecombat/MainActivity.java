@@ -48,6 +48,12 @@ public class MainActivity extends Activity {
         boolean voiceReady=false,questionPapayaNext=false,jumpJoderNext=false;
         long last=0,rollAt=0,resetAt=0;
         float dieSpin=0,anim=0;
+        // Enemigos y proyectiles: el mago dispara a ambos lados cada dos segundos.
+        final float[] vampX=new float[4],vampY=new float[4],vampV=new float[4];
+        final boolean[] vampAlive=new boolean[4];
+        final float[] fireX=new float[8],fireY=new float[8],fireV=new float[8];
+        final boolean[] fireActive=new boolean[8];
+        long nextFireAt=0;
         final float[] burstX=new float[8],burstY=new float[8];
         final long[] burstAt=new long[8];
         String message="¡Juntá las 8 monedas!";
@@ -100,6 +106,8 @@ public class MainActivity extends Activity {
             else if(level==2){platforms=new float[][]{{0,530,360,18},{0,455,112,14},{135,390,100,14},{260,330,100,14},{180,260,90,14},{40,195,90,14},{225,130,135,14}};coinStart=new float[][]{{55,428},{185,363},{310,303},{215,233},{75,168},{235,103},{92,428},{160,363}};}
             else if(level==3){platforms=new float[][]{{0,530,360,18},{18,460,78,14},{130,405,72,14},{245,350,82,14},{125,292,76,14},{20,230,78,14},{150,170,76,14},{255,130,90,14}};coinStart=new float[][]{{54,433},{164,378},{282,323},{162,265},{58,203},{188,143},{245,103},{102,378}};}else{platforms=new float[][]{{0,530,360,18},{12,458,66,14},{108,400,62,14},{212,342,62,14},{292,280,56,14},{205,218,62,14},{105,155,65,14},{8,105,78,14}};coinStart=new float[][]{{45,431},{138,373},{242,315},{320,253},{236,191},{135,128},{45,78},{155,373}};}
             px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;redButtonLatched=false;for(int i=0;i<8;i++)burstAt[i]=0;
+            for(int i=0;i<4;i++){vampAlive[i]=i<Math.min(level,4);vampX[i]=65+i*72;int pi=Math.min(1+i,platforms.length-1);vampY[i]=platforms[pi][1]-31;vampV[i]=(i%2==0?1:-1)*(62+i*13);}
+            for(int i=0;i<8;i++)fireActive[i]=false;nextFireAt=System.currentTimeMillis()+2000;
             message="¡Juntá las 8 monedas y buscá el portal!";last=System.currentTimeMillis();invalidate();
         }
         void reset(){startLevel(level);}
@@ -165,6 +173,13 @@ public class MainActivity extends Activity {
                     onGround=true;
                 }
             }
+            long now=System.currentTimeMillis();
+            if(now>=nextFireAt){
+                for(int dir=-1;dir<=1;dir+=2){int slot=-1;for(int k=0;k<fireActive.length;k++)if(!fireActive[k]){slot=k;break;}if(slot>=0){fireActive[slot]=true;fireX[slot]=px+14;fireY[slot]=py+17;fireV[slot]=dir*270;}}
+                nextFireAt=now+2000;
+            }
+            for(int i=0;i<fireActive.length;i++)if(fireActive[i]){fireX[i]+=fireV[i]*dt;if(fireX[i]<-18||fireX[i]>378){fireActive[i]=false;continue;}for(int v=0;v<4;v++)if(vampAlive[v]){float dx=fireX[i]-(vampX[v]+12),dy=fireY[i]-(vampY[v]+15);if(dx*dx+dy*dy<22*22){vampAlive[v]=false;fireActive[i]=false;playFx(winSound);break;}}}
+            for(int i=0;i<4;i++)if(vampAlive[i]){vampX[i]+=vampV[i]*dt;if(vampX[i]<8){vampX[i]=8;vampV[i]=Math.abs(vampV[i]);}if(vampX[i]>340){vampX[i]=340;vampV[i]=-Math.abs(vampV[i]);}float dx=px+14-(vampX[i]+12),dy=py+18-(vampY[i]+15);if(dx*dx+dy*dy<25*25){playFx(loseSound);reset();return;}}
             if(py>555){
                 px=8;py=494;vx=vy=0;onGround=true;
                 message="¡Ups! Volviste al suelo.";
@@ -210,7 +225,7 @@ public class MainActivity extends Activity {
                     rect(c,x+3,a[1]+9,3,2,0xFF69432F);
                 }
             }
-            // The wizard is the only goal character; portal graphics are removed.\n            drawPortal(c);drawMagicEffects(c);
+            // The wizard is the only goal character; portal graphics are removed.\n            drawPortal(c);drawMagicEffects(c);drawVampires(c);drawFireballs(c);
             // HUD panel.
             rect(c,9,9,342,53,0xFF080F20);rect(c,12,12,336,47,0xFF263651);
             text(c,"NIVEL "+level,20,31,11,0xFF9CEBD5);text(c,"MONEDAS",112,31,11,0xFFFFE6A1);text(c,collected+"/8",205,31,14,0xFFFFD45C);
@@ -267,6 +282,12 @@ public class MainActivity extends Activity {
                 if(i%3==0&&sprites.containsKey("tree"))rect(c,x,y,3,3,0xFFFFE9A2);
                 else rect(c,x,y,2,2,0xFFB7E9A5);
             }
+        }
+        void drawVampires(Canvas c){
+            for(int i=0;i<4;i++)if(vampAlive[i]){float x=vampX[i],y=vampY[i],flap=(float)Math.sin(anim*17+i)*4;round(c,x-5,y+5-flap,12,10,5,0xFF51416D);round(c,x+16,y+5+flap,12,10,5,0xFF51416D);rect(c,x+4,y+4,17,20,0xFF352342);rect(c,x+6,y,14,14,0xFFE0C5B8);rect(c,x+7,y+8,4,3,0xFFFF3D4F);rect(c,x+16,y+8,4,3,0xFFFF3D4F);rect(c,x+7,y+14,13,9,0xFF1E172B);rect(c,x+8,y+19,4,6,0xFFECE2D6);rect(c,x+16,y+19,4,6,0xFFECE2D6);rect(c,x+9,y+1,3,5,0xFFECE2D6);rect(c,x+17,y+1,3,5,0xFFECE2D6);}
+        }
+        void drawFireballs(Canvas c){
+            for(int i=0;i<fireActive.length;i++)if(fireActive[i]){float x=fireX[i],y=fireY[i],f=(float)Math.sin(anim*24+i)*2; p.setColor(0xFFFF5A18);p.setStyle(Paint.Style.FILL);c.drawCircle(x,y,8+f,p);p.setColor(0xFFFFC247);c.drawCircle(x,y,5,p);p.setColor(0xFFFFF0A0);c.drawCircle(x-fireV[i]*.018f,y-1,2.5f,p);rect(c,x-fireV[i]*.035f-3,y-2,5,4,0xFFFF7B24);}
         }
         void drawCoinBursts(Canvas c){
             long now=System.currentTimeMillis();
