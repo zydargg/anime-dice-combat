@@ -11,8 +11,8 @@ import java.io.InputStream;
 public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        getWindow().setStatusBarColor(Color.rgb(9,14,29));
-        getWindow().setNavigationBarColor(Color.rgb(9,14,29));
+        getWindow().setStatusBarColor(Color.rgb(15,56,15));
+        getWindow().setNavigationBarColor(Color.rgb(15,56,15));
         setContentView(new Game());
     }
 
@@ -36,17 +36,9 @@ public class MainActivity extends Activity {
 
         Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();}
 
-        void loadSprites(){
-            String[] names={"hero_idle","hero_run","hero_jump","wizard","coin","portal","die","tree"};
-            try(InputStream in=getAssets().open("sprites.png")){
-                Bitmap sheet=BitmapFactory.decodeStream(in);
-                if(sheet!=null){
-                    for(int i=0;i<names.length;i++)
-                        sprites.put(names[i],Bitmap.createBitmap(sheet,(i%4)*64,(i/4)*64,64,64));
-                    sheet.recycle();
-                }
-            }catch(Exception ignored){}
-        }
+        // The complete scene is drawn as native Game Boy-style pixel art.
+        // Keep rendering deterministic and use the same four-tone palette everywhere.
+        void loadSprites(){ sprites.clear(); }
         void drawSprite(Canvas c,String name,float x,float y,float w,float h){
             Bitmap b=sprites.get(name);
             if(b==null)return;
@@ -62,7 +54,15 @@ public class MainActivity extends Activity {
             message="¡Juntá las 8 monedas y abrí el portal!";last=System.currentTimeMillis();
             invalidate();
         }
-        void color(int c){p.setColor(c);p.setStyle(Paint.Style.FILL);p.setStrokeWidth(1);}
+        void color(int c){
+            int a=Color.alpha(c),r=Color.red(c),g=Color.green(c),b=Color.blue(c);
+            int lum=(r*30+g*59+b*11)/100;
+            // Classic Game Boy greens: darkest ink to pale LCD highlight.
+            int shade=lum<64?0:lum<128?1:lum<190?2:3;
+            int[] gb={0xFF0F380F,0xFF306230,0xFF8BAC0F,0xFF9BBC0F};
+            p.setColor((a<<24)|(gb[shade]&0x00FFFFFF));
+            p.setStyle(Paint.Style.FILL);p.setStrokeWidth(1);p.setAntiAlias(false);
+        }
         void rect(Canvas c,float x,float y,float w,float h,int col){color(col);c.drawRect(x,y,x+w,y+h,p);}
         void round(Canvas c,float x,float y,float w,float h,float r,int col){color(col);c.drawRoundRect(x,y,x+w,y+h,r,r,p);}
         void text(Canvas c,String s,float x,float y,int size,int col){color(col);p.setTypeface(Typeface.create("monospace",Typeface.BOLD));p.setTextSize(size);p.setTextAlign(Paint.Align.LEFT);c.drawText(s,x,y,p);}
