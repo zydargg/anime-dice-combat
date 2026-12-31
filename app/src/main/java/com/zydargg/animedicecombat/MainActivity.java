@@ -98,14 +98,14 @@ public class MainActivity extends Activity {
             level=n;
             if(level==1){platforms=new float[][]{{0,530,360,18},{0,465,175,14},{185,380,115,14},{25,295,130,14},{170,210,120,14},{255,130,105,14}};coinStart=new float[][]{{80,438},{235,353},{90,268},{215,183},{245,102},{35,494},{265,438},{140,268}};}
             else if(level==2){platforms=new float[][]{{0,530,360,18},{0,455,112,14},{135,390,100,14},{260,330,100,14},{180,260,90,14},{40,195,90,14},{225,130,135,14}};coinStart=new float[][]{{55,428},{185,363},{310,303},{215,233},{75,168},{235,103},{92,428},{160,363}};}
-            else{platforms=new float[][]{{0,530,360,18},{18,460,78,14},{130,405,72,14},{245,350,82,14},{125,292,76,14},{20,230,78,14},{150,170,76,14},{255,130,90,14}};coinStart=new float[][]{{54,433},{164,378},{282,323},{162,265},{58,203},{188,143},{245,103},{102,378}};}
+            else if(level==3){platforms=new float[][]{{0,530,360,18},{18,460,78,14},{130,405,72,14},{245,350,82,14},{125,292,76,14},{20,230,78,14},{150,170,76,14},{255,130,90,14}};coinStart=new float[][]{{54,433},{164,378},{282,323},{162,265},{58,203},{188,143},{245,103},{102,378}};}else{platforms=new float[][]{{0,530,360,18},{12,458,66,14},{108,400,62,14},{212,342,62,14},{292,280,56,14},{205,218,62,14},{105,155,65,14},{8,105,78,14}};coinStart=new float[][]{{45,431},{138,373},{242,315},{320,253},{236,191},{135,128},{45,78},{155,373}};}
             px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;redButtonLatched=false;for(int i=0;i<8;i++)burstAt[i]=0;
             message="¡Juntá las 8 monedas y buscá el portal!";last=System.currentTimeMillis();invalidate();
         }
         void reset(){startLevel(level);}
         void speakCaray(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.85f);voice.speak("ay caray",TextToSpeech.QUEUE_FLUSH,b,"caray");}}
-        void speakJumpLine(){if(voiceReady){String[] lines={"ay caray","joder hombre","Waaa demonio maldito"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
-        void speakQuestion(){if(voiceReady){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
+        void speakJumpLine(){if(voiceReady){String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
+        void speakQuestion(){if(voiceReady){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito","Santos saltamontes","mi papá me pegaba con un fierro"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
         void activateQuestion(){speakQuestion();questionPresses++;if(questionPresses%3==0){fairyForm=!fairyForm;message=fairyForm?"¡Te convertiste en hadita!":"¡Volviste a ser el mago!";}}
         void color(int c){
             p.setColor(c);
@@ -183,7 +183,7 @@ public class MainActivity extends Activity {
 
         void drawWorld(Canvas c){
             // Original painted forest backdrop, with the animated game layer drawn above it.
-            if(forestBackground!=null){p.setColor(Color.WHITE);p.setAntiAlias(false);p.setFilterBitmap(false);c.drawBitmap(forestBackground,null,new Rect(0,0,360,640),p);}else rect(c,0,0,360,640,0xFF111B38);
+            if(forestBackground!=null){p.setColor(Color.WHITE);p.setAntiAlias(false);p.setFilterBitmap(false);c.drawBitmap(forestBackground,null,new Rect(0,0,360,640),p);}else rect(c,0,0,360,640,0xFF111B38);\n            // Cada nivel recibe una paleta ambiental propia sin alterar los sprites ni la jugabilidad.\n            if(level==2)rect(c,0,0,360,640,0x443B78B8);else if(level==3)rect(c,0,0,360,640,0x44D18A39);else if(level>=4)rect(c,0,0,360,640,0x554D347F);
             // The forest painting stays visible; layered foliage sprites add depth.
             if(detailsAtlas!=null){
                 drawDetail(c,0,4,430,58,105);drawDetail(c,1,300,395,54,88);
@@ -341,16 +341,16 @@ public class MainActivity extends Activity {
             rect(c,0,0,360,640,0xE6081020);
             round(c,25,180,310,280,12,0xFF263651);
             if(mode==1){
-                centered(c,level<3?"¡NIVEL "+level+" SUPERADO!":"¡GANASTE!",180,232,level<3?20:30,0xFFFFD45C);
-                centered(c,level<3?"El mago te deja pasar.":"¡Las monedas son tuyas!",180,265,13,0xFFB9F6D7);
-                centered(c,level<3?"¡Siguiente desafío!":"¡Completaste los tres niveles!",180,289,11,0xFFE4EAF3);
+                centered(c,level<4?"¡NIVEL "+level+" SUPERADO!":"¡GANASTE!",180,232,level<3?20:30,0xFFFFD45C);
+                centered(c,level<4?"El mago te deja pasar.":"¡Las monedas son tuyas!",180,265,13,0xFFB9F6D7);
+                centered(c,level<4?"¡Siguiente desafío!":"¡Completaste los cuatro niveles!",180,289,11,0xFFE4EAF3);
             }else{
                 centered(c,"¡TE GANÓ EL MAGO!",180,232,22,0xFFFF9B83);
                 centered(c,"Salió "+die+".",180,265,15,0xFFE4EAF3);
                 centered(c,"El nivel se reiniciará...",180,290,11,0xFFFFD6A0);
             }
             drawDie(c,180,355,0);
-            if(mode==1)button(c,90,414,180,48,level<3?"NIVEL "+(level+1):"VOLVER AL NIVEL 1");
+            if(mode==1)button(c,90,414,180,48,level<4?"NIVEL "+(level+1):"VOLVER AL NIVEL 1");
             if(mode==1)for(int i=0;i<18;i++){int x=(i*47+(int)(anim*22))%360,y=(i*31+(int)(anim*14))%560;rect(c,x,y,3,3,0xFFFFD878);}
         }
 
@@ -364,7 +364,7 @@ public class MainActivity extends Activity {
                 }
                 return true;
             }
-            if(mode==1){if(a==MotionEvent.ACTION_UP){if(level<3)startLevel(level+1);else startLevel(1);}return true;}
+            if(mode==1){if(a==MotionEvent.ACTION_UP){if(level<4)startLevel(level+1);else startLevel(1);}return true;}
             if(mode==2)return true;
             if(mode==4)return true;
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
