@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
             if(forestBackground!=null){p.setColor(Color.WHITE);p.setAntiAlias(false);p.setFilterBitmap(false);c.drawBitmap(forestBackground,null,new Rect(0,0,360,640),p);}else rect(c,0,0,360,640,0xFF111B38);
             // The forest painting stays visible; layered foliage sprites add depth.
             if(detailsAtlas!=null){
-                drawDetail(c,0,2,4,430,58,105);drawDetail(c,1,300,395,54,88);
+                drawDetail(c,0,4,430,58,105);drawDetail(c,1,300,395,54,88);
                 drawDetail(c,2,245,440,67,74);drawDetail(c,3,8,490,72,61);
                 drawDetail(c,6,95,470,58,48);drawDetail(c,7,205,500,63,44);
                 drawDetail(c,10,12,535,52,42);drawDetail(c,13,315,525,35,45);
