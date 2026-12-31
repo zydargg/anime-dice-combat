@@ -102,14 +102,14 @@ def hero_sprite(x, pose):
  s.rect(x+16,34,5,13,(179,72,53,255));s.rect(x+42,34,5,13,(179,72,53,255))
  s.rect(x+22,40,3,3,(131,181,184,255));s.rect(x+38,40,3,3,(131,181,184,255))
 hero_sprite(0,0);hero_sprite(64,1);hero_sprite(128,2)
-# Blue-robed wizard sprite, with pointed hat, beard, robe folds and staff.
-s.rect(207,20,40,42,ink);s.poly([(207,25),(224,0),(247,25)],(35,76,126,255));s.poly([(215,20),(224,5),(238,21)],(62,119,173,255))
-s.rect(214,24,22,5,gold);s.rect(217,29,17,16,skin);s.rect(214,33,4,8,skin);s.rect(234,33,4,8,skin)
-s.rect(219,34,3,3,ink);s.rect(230,34,3,3,ink)
-s.poly([(216,42),(238,42),(235,55),(219,55)],cream);s.rect(220,44,13,4,(180,180,168,255))
-s.poly([(210,53),(242,53),(251,63),(202,63)],(27,68,115,255));s.poly([(218,54),(233,54),(228,63),(222,63)],(74,132,184,255))
-s.rect(208,49,7,11,(23,51,91,255));s.rect(240,49,7,11,(23,51,91,255));s.rect(221,57,9,4,gold)
-s.rect(250,21,4,42,brown);s.oval(245,12,14,14,gold,ink);s.rect(249,8,5,5,(179,235,227,255))
+# Clean single-character wizard sprite: pointed hat, face, beard, robe and one staff.
+s.poly([(210,24),(225,1),(241,24)],(35,76,126,255));s.poly([(217,20),(225,7),(235,21)],(72,132,184,255))
+s.rect(212,23,27,5,gold);s.rect(217,28,17,17,skin);s.rect(214,32,4,8,skin);s.rect(233,32,4,8,skin)
+s.rect(220,34,3,3,ink);s.rect(229,34,3,3,ink)
+s.poly([(216,41),(237,41),(233,53),(220,53)],cream);s.rect(221,44,12,4,(180,180,168,255))
+s.poly([(210,52),(242,52),(249,63),(203,63)],(27,68,115,255));s.poly([(219,53),(233,53),(229,63),(222,63)],(74,132,184,255))
+s.rect(209,49,7,10,(23,51,91,255));s.rect(239,49,7,10,(23,51,91,255))
+s.rect(249,25,3,37,brown);s.rect(246,21,9,5,gold);s.oval(246,13,9,9,(179,235,227,255),ink)
 s.oval(20,70,28,48,gold,ink);s.oval(25,75,18,38,(255,223,121,255),(170,117,40,255));s.rect(31,82,5,23,(193,133,44,255))
 s.rect(75,69,43,57,ink);s.rect(80,74,33,52,(79,119,91,255));s.rect(85,80,23,46,(74,145,140,255));s.rect(90,88,13,38,(174,222,180,255))
 s.rect(140,74,42,42,ink);s.rect(145,69,32,40,cream)
@@ -155,10 +155,13 @@ def audio(name,notes,duration,volume=.4,kind="sine",ambient=False):
    freq=notes[min(len(notes)-1,int(q/duration*len(notes)))];v=math.sin(2*math.pi*freq*q)
    if kind=="triangle":v=2/math.pi*math.asin(v)
    elif kind=="square":v=1 if v>0 else -1
+   elif kind=="fart":
+    f=notes[min(len(notes)-1,int(q/duration*len(notes)))]
+    v=.62*math.sin(2*math.pi*(f+18*math.sin(2*math.pi*3*q))*q)+.24*math.sin(2*math.pi*f*2.03*q)+.14*random.uniform(-1,1)
   data.append(max(0,min(255,int(128+127*volume*env*v))))
  with wave.open(str(out/name),"wb") as f:f.setnchannels(1);f.setsampwidth(1);f.setframerate(rate);f.writeframes(data)
 audio("coin.wav",[880,1175,1568],.36,.52);audio("jump.wav",[420,560,680],.28,.22,"triangle")
 audio("win.wav",[523,659,784,1047,1318],1.15,.46);audio("lose.wav",[440,370,294,220],.95,.42,"triangle")
-audio("portal.wav",[392,523,659,784],.75,.32);audio("forest_ambience.wav",[],8,.40,ambient=True)
+audio("portal.wav",[392,523,659,784],.75,.32);audio("gas.wav",[95,72,110,63,88,55],.72,.78,"fart");audio("forest_ambience.wav",[],8,.40,ambient=True)
 print("Generated game art and audio:")
 for f in sorted(out.iterdir()):print(f"{f.name}: {f.stat().st_size} bytes")
