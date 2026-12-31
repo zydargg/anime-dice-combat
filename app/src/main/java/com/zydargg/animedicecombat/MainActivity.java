@@ -36,9 +36,17 @@ public class MainActivity extends Activity {
 
         Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();}
 
-        // The complete scene is drawn as native Game Boy-style pixel art.
-        // Keep rendering deterministic and use the same four-tone palette everywhere.
-        void loadSprites(){ sprites.clear(); }
+        void loadSprites(){
+            String[] names={"hero_idle","hero_run","hero_jump","wizard","coin","portal","die","tree"};
+            try(InputStream in=getAssets().open("sprites.png")){
+                Bitmap sheet=BitmapFactory.decodeStream(in);
+                if(sheet!=null){
+                    for(int i=0;i<names.length;i++)
+                        sprites.put(names[i],Bitmap.createBitmap(sheet,(i%4)*64,(i/4)*64,64,64));
+                    sheet.recycle();
+                }
+            }catch(Exception ignored){}
+        }
         void drawSprite(Canvas c,String name,float x,float y,float w,float h){
             Bitmap b=sprites.get(name);
             if(b==null)return;
