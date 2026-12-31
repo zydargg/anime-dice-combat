@@ -104,8 +104,8 @@ public class MainActivity extends Activity {
         }
         void reset(){startLevel(level);}
         void speakCaray(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.85f);voice.speak("ay caray",TextToSpeech.QUEUE_FLUSH,b,"caray");}}
-        void speakJumpLine(){if(voiceReady){String line=jumpJoderNext?"joder hombre":"ay caray";jumpJoderNext=!jumpJoderNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
-        void speakQuestion(){if(voiceReady){String line=questionPapayaNext?"dame la papaia":"hoy fui al pelotero";questionPapayaNext=!questionPapayaNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
+        void speakJumpLine(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak("Waaa demonio maldito",TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
+        void speakQuestion(){if(voiceReady){String line=questionPapayaNext?"ay ay me picó un mosquito":"voy a destruir el universo";questionPapayaNext=!questionPapayaNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
         void activateQuestion(){speakQuestion();questionPresses++;if(questionPresses%3==0){fairyForm=!fairyForm;message=fairyForm?"¡Te convertiste en hadita!":"¡Volviste a ser el mago!";}}
         void color(int c){
             p.setColor(c);
