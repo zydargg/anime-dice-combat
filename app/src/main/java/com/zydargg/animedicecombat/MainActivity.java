@@ -91,7 +91,7 @@ public class MainActivity extends Activity {
             if(mode==5){drawIntro(real);drawFairy(real,180,350);real.restore();postInvalidateDelayed(40);return;}
             if(mode==4){
                 dieSpin+=(float)(dt*11);
-                if(now-rollAt>1550){mode=die>=4?1:2;if(mode==2)resetAt=now+2700;}
+                if(now-rollAt>1550){mode=die>=4?1:2;if(tones!=null)tones.startTone(die>=4?ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD:ToneGenerator.TONE_SUP_ERROR,500);if(mode==2)resetAt=now+2700;}
             }
             if(mode==2&&now>resetAt)reset();
             drawWorld(real);
@@ -405,7 +405,7 @@ public class MainActivity extends Activity {
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
                 left=y>570&&x<100;right=y>570&&x>=100&&x<195;
                 jumpHeld=false;
-                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=235&&onGround){vy=-570;onGround=false;if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_ACK,70);}
+                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=235&&onGround){vy=-570;onGround=false;if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_ACK,70);if(voiceReady){android.os.Bundle low=new android.os.Bundle();low.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.22f);voice.speak("yip",TextToSpeech.QUEUE_FLUSH,low,"jump_yip");}}
                 return true;
             }
             if(a==MotionEvent.ACTION_UP){
@@ -416,4 +416,5 @@ public class MainActivity extends Activity {
             return true;
         }
     }
+    @Override protected void onDestroy(){super.onDestroy();if(voice!=null)voice.shutdown();if(tones!=null)tones.release();}
 }
