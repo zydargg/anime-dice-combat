@@ -416,5 +416,4 @@ public class MainActivity extends Activity {
             return true;
         }
     }
-    @Override protected void onDestroy(){super.onDestroy();if(voice!=null)voice.shutdown();if(tones!=null)tones.release();}
 }
