@@ -380,14 +380,16 @@ public class MainActivity extends Activity {
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
                 left=y>570&&x<100;right=y>570&&x>=100&&x<195;
                 jumpHeld=false;
-                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=245&&onGround){vy=-570;onGround=false;playFx(jumpSound);speakJumpLine();}
-                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=190&&x<245){speakQuestion();return true;}
+                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=245&&onGround){
+                    vy=-570;onGround=false;playFx(jumpSound);speakJumpLine();
+                }
+                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=190&&x<245){
+                    speakQuestion();return true;
+                }
                 return true;
             }
             if(a==MotionEvent.ACTION_UP){
                 left=right=jumpHeld=false;
-                if(y>570&&x>=190&&x<245){speakQuestion();return true;}
-                if(y>570&&x>=245&&onGround){vy=-570;onGround=false;playFx(jumpSound);speakCaray();}
                 return true;
             }
             return true;
