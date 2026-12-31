@@ -230,35 +230,7 @@ public class MainActivity extends Activity {
             if(mode==0&&collected<8)centered(c,message,180,560,10,0xFFFFE5A0);
         }
 
-        void drawHero(Canvas c,float x,float y){
-            if(fairyForm){drawPlayerFairy(c,x,y);return;}
-            drawPlayerWizard(c,x,y);return;
-            float step=(left||right)?(float)Math.sin(anim*13):0;
-            float bob=(left||right)?Math.abs(step)*1.4f:(float)Math.sin(anim*2.8)*.8f;
-            float yy=y+bob;
-            String frame=!onGround?"hero_jump":((left||right)?"hero_run":"hero_idle");
-            if(sprites.containsKey(frame)){
-                if(left){c.save();c.scale(-1,1,x+14,yy+20);}
-                if(!onGround){c.save();c.rotate((float)Math.sin(anim*8)*-3,x+14,yy+17);drawSprite(c,frame,x-12,yy-12,52,54);c.restore();}else{drawSprite(c,frame,x-12,yy-12,52,54);}
-                if(left)c.restore();
-                return;
-            }
-            rect(c,x+3,yy+8,7,17,0xFF593A2D);rect(c,x+1+(int)(step*2),yy+13,5,11,0xFFB66A4A);
-            rect(c,x+3,yy+34,24,4,0x66050A12);
-            rect(c,x+4,yy+4,20,12,0xFF101B31);
-            rect(c,x+2,yy+8,24,11,0xFF126A78);rect(c,x+5,yy+5,19,8,0xFF238C96);
-            rect(c,x+8,yy+2,14,5,0xFF2AA9AE);rect(c,x+3,yy+10,5,7,0xFF15515F);
-            rect(c,x+20,yy+9,6,8,0xFF15515F);
-            rect(c,x+7,yy+13,16,12,0xFFE9B98D);
-            rect(c,x+9,yy+17,4,3,0xFF172238);rect(c,x+18,yy+17,4,3,0xFF172238);
-            rect(c,x+14,yy+20,4,2,0xFF9C5948);rect(c,x+11,yy+23,9,2,0xFF704335);
-            rect(c,x+6,yy+24,18,9,0xFFB66A4A);rect(c,x+4,yy+26,22,8,0xFF25344D);
-            int leg=(int)(step*3);
-            rect(c,x+3+leg,yy+31,9,5,0xFF111827);rect(c,x+16-leg,yy+31,11,5,0xFF111827);
-            rect(c,x+1,yy+16+(int)(-step*2),5,11,0xFF248B91);
-            rect(c,x+23,yy+16+(int)(step*2),5,11,0xFF248B91);
-            rect(c,x+12,yy+25,5,3,0xFFFFD36A);rect(c,x+13,yy+29,3,2,0xFF5B3C2B);
-        }
+        void drawHero(Canvas c,float x,float y){if(fairyForm)drawPlayerFairy(c,x,y);else drawPlayerWizard(c,x,y);}
         void drawPlayerWizard(Canvas c,float x,float y){float yy=y+(left||right?Math.abs((float)Math.sin(anim*13))*1.2f:0);rect(c,x+4,yy+25,8,10,0xFF173B65);rect(c,x+17,yy+25,8,10,0xFF173B65);rect(c,x+3,yy+13,23,17,0xFF24578B);rect(c,x+6,yy+15,17,13,0xFF397DB0);rect(c,x+13,yy+16,4,13,0xFFFFD36A);rect(c,x+7,yy+5,16,13,0xFFE8B98E);rect(c,x+9,yy+10,4,2,0xFF1C2033);rect(c,x+18,yy+10,4,2,0xFF1C2033);rect(c,x+6,yy+14,18,8,0xFFE5E1D7);rect(c,x+9,yy+18,13,5,0xFFBFC6D0);rect(c,x+4,yy+4,22,4,0xFF263B68);rect(c,x+8,yy-2,14,8,0xFF263B68);rect(c,x+11,yy-7,8,8,0xFF365A94);rect(c,x+13,yy-10,4,5,0xFFFFD36A);rect(c,x+1,yy+18,5,9,0xFF24578B);rect(c,x+23,yy+18,5,9,0xFF24578B);}
         void drawPlayerFairy(Canvas c,float x,float y){float yy=y+(float)Math.sin(anim*3)*.7f,flap=(float)Math.sin(anim*19)*4;round(c,x-1,yy+7-flap*.2f,11,12,5,0xBFEAFBFF);round(c,x+17,yy+7+flap*.2f,11,12,5,0xBFEAFBFF);rect(c,x+9,yy+3,10,10,0xFFFFD7A8);rect(c,x+8,yy+1,12,5,0xFFFFE8BD);rect(c,x+10,yy+6,2,2,0xFF26364A);rect(c,x+16,yy+6,2,2,0xFF26364A);rect(c,x+8,yy+13,13,13,0xFFBCEBD6);rect(c,x+6,yy+15,17,9,0xFF8ACDB5);rect(c,x+8,yy+25,6,9,0xFFFFD7A8);rect(c,x+17,yy+25,6,9,0xFFFFD7A8);for(int i=0;i<3;i++){float a=anim*2+i*2.1f;rect(c,x+14+(int)(Math.cos(a)*14),yy+16+(int)(Math.sin(a)*12),2,2,0xFFFFE7A5);}}
         void drawPortal(Canvas c){float pulse=(float)Math.sin(anim*3)*2;round(c,284-pulse,31-pulse,67+pulse*2,104+pulse*2,28,0xFF17233A);round(c,291,37,53,92,24,0xFF7A4BC2);round(c,297,43,41,80,20,0xFF172B4D);round(c,302,48,31,70,15,0xFF5BC6C0);round(c,307,53,21,60,11,0xFF17233A);for(int i=0;i<7;i++){float a=anim*1.5f+i*6.283f/7;float xx=318+(float)Math.cos(a)*35,yy=83+(float)Math.sin(a)*51;rect(c,xx,yy,3,3,0xFFFFE7A5);}}
