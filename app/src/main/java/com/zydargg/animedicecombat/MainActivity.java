@@ -6,8 +6,6 @@ import android.graphics.*;
 import android.view.*;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
-import android.media.SoundPool;
-import android.content.res.AssetFileDescriptor;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
 import java.util.Random;
@@ -27,8 +25,6 @@ public class MainActivity extends Activity {
         final Random rng=new Random();
         final HashMap<String,Bitmap> sprites=new HashMap<>();
         Bitmap forestBackground,titleBackground,tileAtlas;
-        SoundPool soundPool;
-        int coinSound,jumpSound,winSound,loseSound,portalSound,ambientSound,ambientStream=0;
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         final float[][] platforms={{0,530,360,18},{0,465,175,14},{185,380,115,14},{25,295,130,14},{170,210,120,14},{255,130,105,14}};
         final float[][] coinStart={{80,438},{235,353},{90,268},{215,183},{305,102},{35,494},{265,438},{140,268}};
@@ -48,17 +44,12 @@ public class MainActivity extends Activity {
 
         Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();
             try{tones=new ToneGenerator(AudioManager.STREAM_MUSIC,32);}catch(Exception ignored){}
-            soundPool=new SoundPool.Builder().setMaxStreams(8).build();
-            soundPool.setOnLoadCompleteListener((pool,id,status)->{if(id==ambientSound&&status==0&&ambientStream==0)ambientStream=pool.play(id,0.12f,0.12f,1,-1,1f);});
-            coinSound=loadSound("coin.ogg");jumpSound=loadSound("jump.ogg");winSound=loadSound("win.ogg");loseSound=loadSound("lose.ogg");portalSound=loadSound("portal.ogg");ambientSound=loadSound("forest_ambience.ogg");
             voice=new TextToSpeech(MainActivity.this,status->{if(status==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","ES"));voice.setSpeechRate(0.88f);voiceReady=true;}});
         }
-        int loadSound(String name){try(AssetFileDescriptor fd=getAssets().openFd(name)){return soundPool.load(fd,1);}catch(Exception e){return 0;}}
-        void playFx(int id){if(soundPool!=null&&id!=0)soundPool.play(id,0.72f,0.72f,2,0,1f);}
 
         void loadSprites(){
             try{forestBackground=BitmapFactory.decodeStream(getAssets().open("forest.png"));}catch(Exception ignored){}
-            try{titleBackground=BitmapFactory.decodeStream(getAssets().open("title_art.png"));}catch(Exception ignored){}
+            titleBackground=forestBackground;
             try{tileAtlas=BitmapFactory.decodeStream(getAssets().open("tiles.png"));}catch(Exception ignored){}
             String[] names={"hero_idle","hero_run","hero_jump","wizard","coin","portal","die","tree"};
             try(InputStream in=getAssets().open("sprites.png")){
@@ -107,7 +98,7 @@ public class MainActivity extends Activity {
             if(mode==5){drawIntro(real);drawFairy(real,180,350);real.restore();postInvalidateDelayed(40);return;}
             if(mode==4){
                 dieSpin+=(float)(dt*11);
-                if(now-rollAt>1550){mode=die>=4?1:2;playFx(die>=4?winSound:loseSound);if(mode==2)resetAt=now+2700;}
+                if(now-rollAt>1550){mode=die>=4?1:2;if(tones!=null)tones.startTone(die>=4?ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD:ToneGenerator.TONE_SUP_ERROR,500);if(mode==2)resetAt=now+2700;}
             }
             if(mode==2&&now>resetAt)reset();
             drawWorld(real);
@@ -149,10 +140,10 @@ public class MainActivity extends Activity {
             }
             for(int i=0;i<coins.length;i++)if(!coins[i]){
                 float dx=px+11-coinStart[i][0],dy=py+18-coinStart[i][1];
-                if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;playFx(coinSound);burstX[i]=coinStart[i][0];burstY[i]=coinStart[i][1];burstAt[i]=System.currentTimeMillis();message="¡Moneda! "+collected+"/8";}
+                if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_BEEP,110);burstX[i]=coinStart[i][0];burstY[i]=coinStart[i][1];burstAt[i]=System.currentTimeMillis();message="¡Moneda! "+collected+"/8";}
             }
             if(px+28>280&&px<338&&py<132&&py+36>75){
-                if(collected==8){mode=3;left=right=jumpHeld=false;playFx(portalSound);message="¡El portal está abierto!";}
+                if(collected==8){mode=3;left=right=jumpHeld=false;message="¡El portal está abierto!";}
                 else message="Te faltan "+(8-collected)+" monedas.";
             }
         }
@@ -409,7 +400,7 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(MotionEvent e){
             float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
             int a=e.getActionMasked();
-            if(mode==5){if(a==MotionEvent.ACTION_UP&&y>=360&&y<=470){mode=0;last=System.currentTimeMillis();if(voiceReady)voice.speak("AY CARAY",TextToSpeech.QUEUE_FLUSH,null,"aycaray");if(ambientStream==0&&ambientSound!=0)ambientStream=soundPool.play(ambientSound,0.12f,0.12f,1,-1,1f);invalidate();}return true;}
+            if(mode==5){if(a==MotionEvent.ACTION_UP&&y>=360&&y<=470){mode=0;last=System.currentTimeMillis();if(voiceReady)voice.speak("AY CARAY",TextToSpeech.QUEUE_FLUSH,null,"aycaray");invalidate();}return true;}
             if(mode==3){
                 if(a==MotionEvent.ACTION_UP&&y>=400&&y<=475&&x>=75&&x<=285){
                     die=1+rng.nextInt(6);dieSpin=0;rollAt=System.currentTimeMillis();mode=4;invalidate();
@@ -422,7 +413,7 @@ public class MainActivity extends Activity {
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
                 left=y>570&&x<100;right=y>570&&x>=100&&x<195;
                 jumpHeld=false;
-                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=235&&onGround){vy=-570;onGround=false;playFx(jumpSound);if(voiceReady){android.os.Bundle low=new android.os.Bundle();low.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.22f);voice.speak("yip",TextToSpeech.QUEUE_FLUSH,low,"jump_yip");}}
+                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=235&&onGround){vy=-570;onGround=false;if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_ACK,70);if(voiceReady){android.os.Bundle low=new android.os.Bundle();low.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.22f);voice.speak("yip",TextToSpeech.QUEUE_FLUSH,low,"jump_yip");}}
                 return true;
             }
             if(a==MotionEvent.ACTION_UP){
@@ -432,6 +423,6 @@ public class MainActivity extends Activity {
             }
             return true;
         }
-        @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();if(soundPool!=null)soundPool.release();if(voice!=null)voice.shutdown();if(tones!=null)tones.release();}
+        @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();if(voice!=null)voice.shutdown();if(tones!=null)tones.release();}
     }
 }
