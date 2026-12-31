@@ -6,6 +6,8 @@ import android.graphics.*;
 import android.view.*;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
+import android.speech.tts.TextToSpeech;
+import java.util.Locale;
 import java.util.Random;
 import java.util.HashMap;
 import java.io.InputStream;
@@ -30,6 +32,8 @@ public class MainActivity extends Activity {
         boolean left,right,jumpHeld,onGround=false;
         int collected=0,mode=5,die=1;
         ToneGenerator tones;
+        TextToSpeech voice;
+        boolean voiceReady=false;
         long last=0,rollAt=0,resetAt=0;
         float dieSpin=0,anim=0;
         final float[] burstX=new float[8],burstY=new float[8];
@@ -37,7 +41,7 @@ public class MainActivity extends Activity {
         String message="¡Juntá las 8 monedas!";
         float scale=1,ox=0,oy=0;
 
-        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();try{tones=new ToneGenerator(AudioManager.STREAM_MUSIC,32);}catch(Exception ignored){}}
+        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();try{tones=new ToneGenerator(AudioManager.STREAM_MUSIC,32);}catch(Exception ignored){} voice=new TextToSpeech(MainActivity.this,status->{if(status==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","ES"));voice.setSpeechRate(0.88f);voiceReady=true;}});}
 
         void loadSprites(){
             String[] names={"hero_idle","hero_run","hero_jump","wizard","coin","portal","die","tree"};
@@ -66,12 +70,7 @@ public class MainActivity extends Activity {
             invalidate();
         }
         void color(int c){
-            int a=Color.alpha(c),r=Color.red(c),g=Color.green(c),b=Color.blue(c);
-            int lum=(r*30+g*59+b*11)/100;
-            // Classic Game Boy greens: darkest ink to pale LCD highlight.
-            int shade=lum<64?0:lum<128?1:lum<190?2:3;
-            int[] gb={0xFF0F380F,0xFF306230,0xFF8BAC0F,0xFF9BBC0F};
-            p.setColor((a<<24)|(gb[shade]&0x00FFFFFF));
+            p.setColor(c);
             p.setStyle(Paint.Style.FILL);p.setStrokeWidth(1);p.setAntiAlias(false);
         }
         void rect(Canvas c,float x,float y,float w,float h,int col){color(col);c.drawRect(x,y,x+w,y+h,p);}
@@ -89,6 +88,7 @@ public class MainActivity extends Activity {
             if(last==0)last=now;
             float dt=Math.min(.025f,Math.max(0,(now-last)/1000f));last=now;anim+=dt;
             if(mode==0)update(dt);
+            if(mode==5){drawIntro(real);drawFairy(real,180,350);real.restore();postInvalidateDelayed(40);return;}
             if(mode==4){
                 dieSpin+=(float)(dt*11);
                 if(now-rollAt>1550){mode=die>=4?1:2;if(mode==2)resetAt=now+2700;}
@@ -98,6 +98,7 @@ public class MainActivity extends Activity {
             if(mode==3)drawChallenge(real);
             if(mode==4)drawRolling(real);
             if(mode==1||mode==2)drawEnd(real);
+            drawFairy(real,55,405);
             real.restore();
             if(mode==0||mode==2||mode==3||mode==4||mode==1)postInvalidateDelayed(16);
         }
@@ -268,9 +269,9 @@ public class MainActivity extends Activity {
             rect(c,304,71,5,3,0xFF1C2033);rect(c,316,71,5,3,0xFF1C2033);
             rect(c,311,75,4,3,0xFF9B594A);
             rect(c,299,80,28,13,0xFFE5E1D7);rect(c,303,88,20,8,0xFFBFC6D0);
-            rect(c,294,91,38,36,0xFF382967);rect(c,298,94,30,30,0xFF57418E);
-            rect(c,288,96,10,26,0xFF2E2455);rect(c,327,96,10,26,0xFF2E2455);
-            rect(c,304,98,18,26,0xFF7960B8);rect(c,311,100,5,22,0xFF33275F);
+            rect(c,294,91,38,36,0xFF183B65);rect(c,298,94,30,30,0xFF24578B);
+            rect(c,288,96,10,26,0xFF142F50);rect(c,327,96,10,26,0xFF142F50);
+            rect(c,304,98,18,26,0xFF397DB0);rect(c,311,100,5,22,0xFF1D426B);
             rect(c,299,124,12,8,0xFFB58A69);rect(c,318,124,12,8,0xFFB58A69);
             rect(c,306,100,5,5,0xFFFFD36A);rect(c,317,100,5,5,0xFFFFD36A);
             rect(c,300,129,31,5,0xFF241E48);rect(c,305,92,17,3,0xFFEEE8E0);
@@ -333,6 +334,26 @@ public class MainActivity extends Activity {
             c.restore();
         }
 
+        void drawFairy(Canvas c,float x,float y){
+            float flap=(float)Math.sin(anim*19)*8;float yy=y+(float)Math.sin(anim*2.4f)*5;
+            round(c,x-13,yy-9-flap*.35f,12,10,5,0xA9D9F4E8);round(c,x+2,yy-9+flap*.35f,12,10,5,0xA9D9F4E8);
+            rect(c,x-3,yy-5,8,13,0xFFF4D9A2);rect(c,x-5,yy-11,12,9,0xFFBFE9C8);
+            rect(c,x-2,yy-9,2,2,0xFF24352D);rect(c,x+3,yy-9,2,2,0xFF24352D);
+            rect(c,x-1,yy+7,2,5,0xFF6D8B6B);rect(c,x+4,yy+7,2,5,0xFF6D8B6B);
+            for(int i=0;i<3;i++){float a=anim*2+i*2.1f;rect(c,x+(int)(Math.cos(a)*15),yy+(int)(Math.sin(a)*12),2,2,0xFFFFE7A5);}
+        }
+        void drawIntro(Canvas c){
+            rect(c,0,0,360,640,0xFF203A35);rect(c,0,0,360,230,0xFF34594A);rect(c,0,230,360,410,0xFF263D35);
+            for(int i=0;i<8;i++){int x=i*49-8;rect(c,x,215,8,170,0xFF493C2C);rect(c,x-18,185,44,42,0xFF315D45);rect(c,x-11,165,30,30,0xFF477453);rect(c,x-4,151,16,20,0xFF64845A);}
+            rect(c,0,440,360,200,0xFF526348);for(int i=0;i<40;i++){int x=(i*83)%360,y=445+(i*29)%190;rect(c,x,y,5,3,0xFF71815A);}
+            centered(c,"EL JUEGO LOCO EKISDE!",180,105,20,0xFFF3E8C9);
+            centered(c,"✦ UNA AVENTURA DE MONEDAS ✦",180,139,10,0xFFC7D9B9);
+            round(c,72,382,216,76,12,0xFF172820);button(c,82,374,196,64,"JUGAR");
+            centered(c,"la conxa de la lora bienvenido",180,500,10,0xFFF2E5C9);
+            centered(c,"que te diviertas hijole, caray",180,518,10,0xFFF2E5C9);
+            centered(c,"TOCÁ JUGAR PARA COMENZAR",180,570,9,0xFFB8CBAF);
+        }
+
         void drawChallenge(Canvas c){
             rect(c,0,0,360,640,0xE6081020);
             round(c,28,170,304,285,12,0xFF263651);
@@ -371,6 +392,7 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(MotionEvent e){
             float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
             int a=e.getActionMasked();
+            if(mode==5){if(a==MotionEvent.ACTION_UP&&y>=360&&y<=470){mode=0;last=System.currentTimeMillis();if(voiceReady)voice.speak("AY CARAY",TextToSpeech.QUEUE_FLUSH,null,"aycaray");invalidate();}return true;}
             if(mode==3){
                 if(a==MotionEvent.ACTION_UP&&y>=400&&y<=475&&x>=75&&x<=285){
                     die=1+rng.nextInt(6);dieSpin=0;rollAt=System.currentTimeMillis();mode=4;invalidate();
