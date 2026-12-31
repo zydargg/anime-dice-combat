@@ -40,7 +40,7 @@ public class MainActivity extends Activity {
         int collected=0,mode=5,die=1;
         ToneGenerator tones;
         TextToSpeech voice;
-        boolean voiceReady=false;
+        boolean voiceReady=false,questionPapayaNext=false,jumpJoderNext=false;
         long last=0,rollAt=0,resetAt=0;
         float dieSpin=0,anim=0;
         final float[] burstX=new float[8],burstY=new float[8];
@@ -96,7 +96,8 @@ public class MainActivity extends Activity {
         }
         void reset(){startLevel(level);}
         void speakCaray(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.85f);voice.speak("ay caray",TextToSpeech.QUEUE_FLUSH,b,"caray");}}
-        void speakQuestion(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak("hoy fui al pelotero",TextToSpeech.QUEUE_FLUSH,b,"pelotero");}}
+        void speakJumpLine(){if(voiceReady){String line=jumpJoderNext?"joder hombre":"ay caray";jumpJoderNext=!jumpJoderNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
+        void speakQuestion(){if(voiceReady){String line=questionPapayaNext?"dame la papaya":"hoy fui al pelotero";questionPapayaNext=!questionPapayaNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
         void color(int c){
             p.setColor(c);
             p.setStyle(Paint.Style.FILL);p.setStrokeWidth(1);p.setAntiAlias(false);
@@ -379,7 +380,7 @@ public class MainActivity extends Activity {
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
                 left=y>570&&x<100;right=y>570&&x>=100&&x<195;
                 jumpHeld=false;
-                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=245&&onGround){vy=-570;onGround=false;playFx(jumpSound);speakCaray();}
+                if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=245&&onGround){vy=-570;onGround=false;playFx(jumpSound);speakJumpLine();}
                 if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=190&&x<245){speakQuestion();return true;}
                 return true;
             }
