@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
         String message="¡Juntá las 8 monedas!";
         float scale=1,ox=0,oy=0;
 
-        Game(){super(MainActivity.this);setLayerType(View.LAYER_TYPE_SOFTWARE,null);setFocusable(true);loadSprites();
+        Game(){super(MainActivity.this);setFocusable(true);loadSprites();
             try{tones=new ToneGenerator(AudioManager.STREAM_MUSIC,32);}catch(Exception ignored){}
             soundPool=new SoundPool.Builder().setMaxStreams(8).build();
             soundPool.setOnLoadCompleteListener((pool,id,status)->{if(status==0&&id==ambientSound){ambientReady=true;if(ambientRequested)startAmbient();}});
@@ -108,7 +108,7 @@ public class MainActivity extends Activity {
             real.save();real.translate(ox,oy);real.scale(scale,scale);
             long now=System.currentTimeMillis();
             if(last==0)last=now;
-            float dt=Math.min(.025f,Math.max(0,(now-last)/1000f));last=now;anim+=dt;
+            float dt=Math.min(.033f,Math.max(0,(now-last)/1000f));last=now;anim+=dt;
             if(mode==0)update(dt);
             if(mode==5){drawIntro(real);drawFairy(real,180,350);real.restore();postInvalidateDelayed(40);return;}
             if(mode==4){
@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
             String frame=!onGround?"hero_jump":((left||right)?"hero_run":"hero_idle");
             if(sprites.containsKey(frame)){
                 if(left){c.save();c.scale(-1,1,x+14,yy+20);}
-                drawSprite(c,frame,x-8,yy-7,44,46);
+                if(!onGround){c.save();c.rotate((float)Math.sin(anim*8)*-3,x+14,yy+17);drawSprite(c,frame,x-12,yy-12,52,54);c.restore();}else{drawSprite(c,frame,x-12,yy-12,52,54);}
                 if(left)c.restore();
                 return;
             }
@@ -320,16 +320,22 @@ public class MainActivity extends Activity {
             centered(c,label,x+w/2,y+h/2+6,label.length()>3?12:25,0xFFF7F1E4);
         }
         void drawDie(Canvas c,float cx,float cy,float rot){
-            c.save();float wobble=(float)Math.cos(rot*1.7);c.rotate(rot*155,cx,cy);c.scale(0.72f+Math.abs(wobble)*0.28f,1,cx,cy);
-            if(sprites.containsKey("die")){
-                drawSprite(c,"die",cx-43,cy-43,86,86);
-                centered(c,String.valueOf(die),cx,cy+11,24,0xFF29243B);
-            }else{
-                rect(c,cx-37,cy-35,74,74,0xFF080B13);rect(c,cx-32,cy-32,64,64,0xFFFFF2D8);
-                rect(c,cx-27,cy-27,54,54,0xFFFFFCF0);
-                int[][] pos={{-15,-15},{15,-15},{-15,15},{15,15},{0,0},{-15,0},{15,0}};
-                int[][] map={{4},{0,3},{0,4,3},{0,1,2,3},{0,1,2,3,4},{0,1,2,3,5,6}};
-                for(int i:map[die-1]){int x=(int)cx+pos[i][0],y=(int)cy+pos[i][1];rect(c,x-4,y-4,8,8,0xFF202B43);}
+            int face=die;
+            if(rot>0.01f)face=1+(((int)(rot*2.15f))%6);
+            c.save();c.rotate(rot*180,cx,cy);
+            float pulse=rot>0.01f?Math.abs((float)Math.sin(rot*3))*5:0;
+            float size=72+pulse;
+            round(c,cx-size/2+4,cy-size/2+7,size,size,11,0xFF080D18);
+            round(c,cx-size/2,cy-size/2,size,size,10,0xFFB7B7A9);
+            round(c,cx-size/2+3,cy-size/2+3,size-6,size-6,8,0xFFFFF5D9);
+            rect(c,cx-size/2+8,cy-size/2+7,size-16,3,0xFFFFFFFF);
+            rect(c,cx-size/2+7,cy-size/2+8,3,size-16,0xFFE1D9C5);
+            float d=size*.22f,r=5.2f;
+            float[][] spots={{-d,-d},{d,-d},{-d,d},{d,d},{0,0},{-d,0},{d,0}};
+            int[][] layouts={{4},{0,3},{0,4,3},{0,1,2,3},{0,1,2,3,4},{0,1,2,3,5,6}};
+            for(int idx:layouts[face-1]){float xx=cx+spots[idx][0],yy=cy+spots[idx][1];
+                p.setColor(0xFF252D3A);p.setStyle(Paint.Style.FILL);p.setAntiAlias(false);
+                c.drawCircle(xx+1,yy+1,r+1,p);p.setColor(0xFF343C49);c.drawCircle(xx,yy,r,p);
             }
             c.restore();
         }
