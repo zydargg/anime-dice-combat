@@ -7,6 +7,8 @@ import android.view.*;
 import android.media.AudioManager;
 import android.media.ToneGenerator;
 import android.media.SoundPool;
+import android.media.AudioTrack;
+import android.media.AudioFormat;
 import android.content.res.AssetFileDescriptor;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
@@ -29,6 +31,9 @@ public class MainActivity extends Activity {
         Bitmap forestBackground,titleBackground,tileAtlas,detailsAtlas;
         SoundPool soundPool;
         int coinSound,jumpSound,winSound,loseSound,portalSound,ambientSound,ambientStream=0;
+        AudioTrack introTrack;
+        int questionPresses=0;
+        boolean fairyForm=false,redButtonLatched=false;
         boolean ambientReady=false,ambientRequested=false;
         final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
         float[][] platforms={{0,530,360,18},{0,465,175,14},{185,380,115,14},{25,295,130,14},{170,210,120,14},{255,130,105,14}};
@@ -54,10 +59,13 @@ public class MainActivity extends Activity {
             soundPool.setOnLoadCompleteListener((pool,id,status)->{if(status==0&&id==ambientSound){ambientReady=true;if(ambientRequested)startAmbient();}});
             coinSound=loadSound("coin.wav");jumpSound=loadSound("jump.wav");winSound=loadSound("win.wav");loseSound=loadSound("lose.wav");portalSound=loadSound("portal.wav");ambientSound=loadSound("forest_ambience.wav");
             voice=new TextToSpeech(MainActivity.this,status->{if(status==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","ES"));voice.setSpeechRate(0.88f);voiceReady=true;}});
+            startIntroMusic();
         }
         int loadSound(String name){try(AssetFileDescriptor fd=getAssets().openFd(name)){return soundPool.load(fd,1);}catch(Exception e){return 0;}}
         void playFx(int id){if(soundPool!=null&&id!=0)soundPool.play(id,0.68f,0.68f,2,0,1f);else if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_BEEP,100);}
         void startAmbient(){if(soundPool!=null&&ambientReady&&ambientStream==0)ambientStream=soundPool.play(ambientSound,0.12f,0.12f,1,-1,1f);}
+        void startIntroMusic(){try{int rate=22050,n=rate*8;short[] pcm=new short[n];double[] notes={261.63,329.63,392.00,329.63,293.66,349.23,440.00,349.23};int noteLen=rate;for(int i=0;i<n;i++){int ni=(i/noteLen)%notes.length;double local=(i%noteLen)/(double)rate;double env=Math.min(1,local*7)*Math.min(1,(1-local)*7);double t=i/(double)rate;double wave=Math.sin(2*Math.PI*notes[ni]*t)+0.22*Math.sin(4*Math.PI*notes[ni]*t);pcm[i]=(short)(Math.max(-1,Math.min(1,wave*env*0.10))*32767);}introTrack=new AudioTrack(AudioManager.STREAM_MUSIC,rate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT,pcm.length*2,AudioTrack.MODE_STATIC);introTrack.write(pcm,0,pcm.length);introTrack.setLoopPoints(0,pcm.length,-1);introTrack.setVolume(0.16f);introTrack.play();}catch(Exception ignored){}}
+        void stopIntroMusic(){try{if(introTrack!=null&&introTrack.getPlayState()==AudioTrack.PLAYSTATE_PLAYING)introTrack.pause();}catch(Exception ignored){}}
 
         void loadSprites(){
             try{forestBackground=BitmapFactory.decodeStream(getAssets().open("forest.png"));}catch(Exception ignored){}
@@ -91,13 +99,14 @@ public class MainActivity extends Activity {
             if(level==1){platforms=new float[][]{{0,530,360,18},{0,465,175,14},{185,380,115,14},{25,295,130,14},{170,210,120,14},{255,130,105,14}};coinStart=new float[][]{{80,438},{235,353},{90,268},{215,183},{245,102},{35,494},{265,438},{140,268}};}
             else if(level==2){platforms=new float[][]{{0,530,360,18},{0,455,112,14},{135,390,100,14},{260,330,100,14},{180,260,90,14},{40,195,90,14},{225,130,135,14}};coinStart=new float[][]{{55,428},{185,363},{310,303},{215,233},{75,168},{235,103},{92,428},{160,363}};}
             else{platforms=new float[][]{{0,530,360,18},{18,460,78,14},{130,405,72,14},{245,350,82,14},{125,292,76,14},{20,230,78,14},{150,170,76,14},{255,130,90,14}};coinStart=new float[][]{{54,433},{164,378},{282,323},{162,265},{58,203},{188,143},{245,103},{102,378}};}
-            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;for(int i=0;i<8;i++)burstAt[i]=0;
-            message="¡Juntá las 8 monedas y encontrá al mago!";last=System.currentTimeMillis();invalidate();
+            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;redButtonLatched=false;for(int i=0;i<8;i++)burstAt[i]=0;
+            message="¡Juntá las 8 monedas y buscá el portal!";last=System.currentTimeMillis();invalidate();
         }
         void reset(){startLevel(level);}
         void speakCaray(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.85f);voice.speak("ay caray",TextToSpeech.QUEUE_FLUSH,b,"caray");}}
         void speakJumpLine(){if(voiceReady){String line=jumpJoderNext?"joder hombre":"ay caray";jumpJoderNext=!jumpJoderNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
         void speakQuestion(){if(voiceReady){String line=questionPapayaNext?"dame la papaia":"hoy fui al pelotero";questionPapayaNext=!questionPapayaNext;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
+        void activateQuestion(){speakQuestion();questionPresses++;if(questionPresses%3==0){fairyForm=!fairyForm;message=fairyForm?"¡Te convertiste en hadita!":"¡Volviste a ser el mago!";}}
         void color(int c){
             p.setColor(c);
             p.setStyle(Paint.Style.FILL);p.setStrokeWidth(1);p.setAntiAlias(false);
@@ -166,11 +175,10 @@ public class MainActivity extends Activity {
             }
             // Meta: tocar físicamente al mago. La zona coincide con su cuerpo
             // y evita que el acceso dependa de un portal invisible o de un pixel exacto.
-            boolean touchingWizard=px+28>285&&px<345&&py+36>35&&py<135;
-            if(touchingWizard){
-                if(collected==8){mode=3;left=right=jumpHeld=false;playFx(portalSound);message="¡Llegaste hasta el mago!";}
-                else message="Te faltan "+(8-collected)+" monedas.";
-            }
+            boolean touchingPortal=px+28>285&&px<345&&py+36>35&&py<135;
+            if(touchingPortal){if(collected==8){mode=3;left=right=jumpHeld=false;playFx(portalSound);message="¡Entraste al portal!";}else message="Te faltan "+(8-collected)+" monedas.";}
+            boolean onRedButton=px+28>302&&px<330&&py+36>=510&&py+36<=538;
+            if(onRedButton&&!redButtonLatched){redButtonLatched=true;activateQuestion();}if(!onRedButton)redButtonLatched=false;
         }
 
         void drawWorld(Canvas c){
@@ -200,11 +208,11 @@ public class MainActivity extends Activity {
                     rect(c,x+3,a[1]+9,3,2,0xFF69432F);
                 }
             }
-            // The wizard is the only goal character; portal graphics are removed.\n            drawWizard(c);drawMagicEffects(c);
+            // The wizard is the only goal character; portal graphics are removed.\n            drawPortal(c);drawMagicEffects(c);
             // HUD panel.
-            rect(c,9,9,342,37,0xFF080F20);rect(c,12,12,336,31,0xFF263651);
-            text(c,"NIVEL "+level,20,33,10,0xFF9CEBD5);text(c,"MONEDAS",82,33,13,0xFFFFE6A1);text(c,collected+"/8",168,34,17,0xFFFFD45C);
-            text(c,collected==8?"BUSCÁ AL MAGO":"BUSCÁ LAS MONEDAS",174,32,10,collected==8?0xFF9DF0C7:0xFFD9E3F0);
+            rect(c,9,9,342,53,0xFF080F20);rect(c,12,12,336,47,0xFF263651);
+            text(c,"NIVEL "+level,20,31,11,0xFF9CEBD5);text(c,"MONEDAS",112,31,11,0xFFFFE6A1);text(c,collected+"/8",205,31,14,0xFFFFD45C);
+            centered(c,collected==8?"BUSCA EL PORTAL":"BUSCA LAS MONEDAS",180,51,11,collected==8?0xFF9DF0C7:0xFFD9E3F0);
             // PNG coin sprite with a squash animation that simulates spinning.
             for(int i=0;i<coins.length;i++)if(!coins[i]){
                 float x=coinStart[i][0],y=coinStart[i][1]+(float)Math.sin(anim*3.2+i*1.7)*3;
@@ -214,6 +222,8 @@ public class MainActivity extends Activity {
             }
             drawCoinBursts(c);
             drawHero(c,px,py);
+            // Botón rojo de piso que activa la misma acción del botón ?.
+            round(c,300,516,31,13,3,0xFF681B1B);round(c,303,513,25,10,3,0xFFE53935);rect(c,309,515,13,2,0xFFFFB4A9);
             // Touch controls.
             rect(c,8,572,344,60,0xFF080F20);rect(c,11,575,338,54,0xFF253650);
             button(c,19,582,76,40,"◀");button(c,105,582,76,40,"▶");button(c,195,582,43,40,"?");button(c,250,579,94,46,"SALTAR");
@@ -221,6 +231,8 @@ public class MainActivity extends Activity {
         }
 
         void drawHero(Canvas c,float x,float y){
+            if(fairyForm){drawPlayerFairy(c,x,y);return;}
+            drawPlayerWizard(c,x,y);return;
             float step=(left||right)?(float)Math.sin(anim*13):0;
             float bob=(left||right)?Math.abs(step)*1.4f:(float)Math.sin(anim*2.8)*.8f;
             float yy=y+bob;
@@ -247,6 +259,9 @@ public class MainActivity extends Activity {
             rect(c,x+23,yy+16+(int)(step*2),5,11,0xFF248B91);
             rect(c,x+12,yy+25,5,3,0xFFFFD36A);rect(c,x+13,yy+29,3,2,0xFF5B3C2B);
         }
+        void drawPlayerWizard(Canvas c,float x,float y){float yy=y+(left||right?Math.abs((float)Math.sin(anim*13))*1.2f:0);rect(c,x+4,yy+25,8,10,0xFF173B65);rect(c,x+17,yy+25,8,10,0xFF173B65);rect(c,x+3,yy+13,23,17,0xFF24578B);rect(c,x+6,yy+15,17,13,0xFF397DB0);rect(c,x+13,yy+16,4,13,0xFFFFD36A);rect(c,x+7,yy+5,16,13,0xFFE8B98E);rect(c,x+9,yy+10,4,2,0xFF1C2033);rect(c,x+18,yy+10,4,2,0xFF1C2033);rect(c,x+6,yy+14,18,8,0xFFE5E1D7);rect(c,x+9,yy+18,13,5,0xFFBFC6D0);rect(c,x+4,yy+4,22,4,0xFF263B68);rect(c,x+8,yy-2,14,8,0xFF263B68);rect(c,x+11,yy-7,8,8,0xFF365A94);rect(c,x+13,yy-10,4,5,0xFFFFD36A);rect(c,x+1,yy+18,5,9,0xFF24578B);rect(c,x+23,yy+18,5,9,0xFF24578B);}
+        void drawPlayerFairy(Canvas c,float x,float y){float yy=y+(float)Math.sin(anim*3)*.7f,flap=(float)Math.sin(anim*19)*4;round(c,x-1,yy+7-flap*.2f,11,12,5,0xBFEAFBFF);round(c,x+17,yy+7+flap*.2f,11,12,5,0xBFEAFBFF);rect(c,x+9,yy+3,10,10,0xFFFFD7A8);rect(c,x+8,yy+1,12,5,0xFFFFE8BD);rect(c,x+10,yy+6,2,2,0xFF26364A);rect(c,x+16,yy+6,2,2,0xFF26364A);rect(c,x+8,yy+13,13,13,0xFFBCEBD6);rect(c,x+6,yy+15,17,9,0xFF8ACDB5);rect(c,x+8,yy+25,6,9,0xFFFFD7A8);rect(c,x+17,yy+25,6,9,0xFFFFD7A8);for(int i=0;i<3;i++){float a=anim*2+i*2.1f;rect(c,x+14+(int)(Math.cos(a)*14),yy+16+(int)(Math.sin(a)*12),2,2,0xFFFFE7A5);}}
+        void drawPortal(Canvas c){float pulse=(float)Math.sin(anim*3)*2;round(c,284-pulse,31-pulse,67+pulse*2,104+pulse*2,28,0xFF17233A);round(c,291,37,53,92,24,0xFF7A4BC2);round(c,297,43,41,80,20,0xFF172B4D);round(c,302,48,31,70,15,0xFF5BC6C0);round(c,307,53,21,60,11,0xFF17233A);for(int i=0;i<7;i++){float a=anim*1.5f+i*6.283f/7;float xx=318+(float)Math.cos(a)*35,yy=83+(float)Math.sin(a)*51;rect(c,xx,yy,3,3,0xFFFFE7A5);}}
         void drawWizard(Canvas c){
             if(sprites.containsKey("wizard")){
                 drawSprite(c,"wizard",276,27,78,83);
@@ -370,7 +385,7 @@ public class MainActivity extends Activity {
         @Override public boolean onTouchEvent(MotionEvent e){
             float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
             int a=e.getActionMasked();
-            if(mode==5){if(a==MotionEvent.ACTION_UP&&y>=360&&y<=470){mode=0;last=System.currentTimeMillis();if(voiceReady)voice.speak("AY CARAY",TextToSpeech.QUEUE_FLUSH,null,"aycaray");ambientRequested=true;startAmbient();invalidate();}return true;}
+            if(mode==5){if(a==MotionEvent.ACTION_UP&&y>=360&&y<=470){stopIntroMusic();mode=0;last=System.currentTimeMillis();if(voiceReady)voice.speak("AY CARAY",TextToSpeech.QUEUE_FLUSH,null,"aycaray");ambientRequested=true;startAmbient();invalidate();}return true;}
             if(mode==3){
                 if(a==MotionEvent.ACTION_UP&&y>=400&&y<=475&&x>=75&&x<=285){
                     die=1+rng.nextInt(6);dieSpin=0;rollAt=System.currentTimeMillis();mode=4;invalidate();
@@ -387,7 +402,7 @@ public class MainActivity extends Activity {
                     vy=-570;onGround=false;playFx(jumpSound);speakJumpLine();
                 }
                 if(a==MotionEvent.ACTION_DOWN&&y>570&&x>=190&&x<245){
-                    speakQuestion();return true;
+                    activateQuestion();return true;
                 }
                 return true;
             }
@@ -397,6 +412,6 @@ public class MainActivity extends Activity {
             }
             return true;
         }
-        @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();if(soundPool!=null)soundPool.release();if(voice!=null)voice.shutdown();if(tones!=null)tones.release();}
+        @Override protected void onDetachedFromWindow(){super.onDetachedFromWindow();stopIntroMusic();if(introTrack!=null)introTrack.release();if(soundPool!=null)soundPool.release();if(voice!=null)voice.shutdown();if(tones!=null)tones.release();}
     }
 }
