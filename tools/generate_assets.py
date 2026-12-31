@@ -70,37 +70,40 @@ for i in range(60):t.rect(random.randrange(360),random.randrange(120,570),2,2,(2
 t.save("title_art.png")
 # Sprite atlas: 4 columns x 2 rows of 64px sprites.
 s=P(256,128)
-# Hero sprites: original 16-bit handheld RPG look, three poses.
+# Main hero: a distinctive blue-robed apprentice wizard, three animated poses.
 def hero_sprite(x, pose):
- # crisp dark outline / boots
- s.rect(x+17,7,30,18,ink);s.rect(x+20,4,24,9,(57,43,35,255))
- s.rect(x+17,13,30,18,(57,43,35,255));s.rect(x+20,12,24,18,(57,43,35,255))
- # face, ears, hair fringe
- s.rect(x+19,17,26,18,skin);s.rect(x+16,20,4,8,skin);s.rect(x+44,20,4,8,skin)
- s.rect(x+18,13,28,7,(67,49,36,255));s.rect(x+20,10,8,7,(67,49,36,255));s.rect(x+34,9,9,8,(67,49,36,255))
- s.rect(x+23,23,4,4,ink);s.rect(x+37,23,4,4,ink);s.rect(x+30,29,5,2,(150,82,66,255))
- # neck and detailed teal tunic with cream collar
- s.rect(x+28,34,10,6,skin);s.rect(x+17,37,30,18,ink);s.rect(x+20,38,24,16,(47,91,119,255))
- s.poly([(x+27,37),(x+34,37),(x+31,44)],cream)
- s.rect(x+22,44,20,8,(67,126,151,255));s.rect(x+30,44,3,9,gold)
- # belt / small satchel
- s.rect(x+19,51,26,4,(105,69,43,255));s.rect(x+39,45,8,11,(116,76,48,255));s.rect(x+40,47,6,5,gold)
- # arms and boots animated by pose
+ # oversized pointed blue hat with gold band and star
+ s.poly([(x+15,18),(x+29,0),(x+47,18)],ink)
+ s.poly([(x+19,16),(x+29,3),(x+43,16)],(35,79,139,255))
+ s.poly([(x+25,9),(x+30,3),(x+34,10)],(82,151,207,255))
+ s.rect(x+15,17,33,5,gold);s.rect(x+19,20,25,3,(246,222,154,255))
+ # face framed by pale hair, white beard
+ s.rect(x+19,22,25,15,skin);s.rect(x+16,25,4,7,skin);s.rect(x+44,25,4,7,skin)
+ s.rect(x+23,27,4,3,ink);s.rect(x+37,27,4,3,ink);s.rect(x+30,32,4,2,(139,76,61,255))
+ s.poly([(x+21,34),(x+43,34),(x+40,45),(x+32,49),(x+24,44)],(244,242,229,255))
+ s.rect(x+26,37,13,4,(220,222,218,255))
+ # neck and flowing royal-blue robe
+ s.rect(x+28,43,9,5,skin);s.poly([(x+16,45),(x+46,45),(x+52,62),(x+10,62)],ink)
+ s.poly([(x+19,46),(x+43,46),(x+48,60),(x+14,60)],(27,73,139,255))
+ s.poly([(x+28,46),(x+36,46),(x+39,61),(x+25,61)],(58,119,190,255))
+ s.rect(x+29,48,4,12,gold);s.rect(x+30,51,2,3,(255,239,170,255))
+ # sleeves, hands and animated feet
  if pose==1:
-  s.rect(x+11,37,9,15,skin);s.rect(x+44,34,9,14,skin)
-  s.rect(x+18,55,11,6,brown);s.rect(x+35,53,11,8,brown)
-  s.rect(x+13,59,17,4,ink);s.rect(x+34,58,17,4,ink)
+  s.rect(x+8,43,12,8,(31,76,139,255));s.rect(x+44,40,12,8,(31,76,139,255))
+  s.rect(x+8,49,8,7,skin);s.rect(x+49,46,8,7,skin)
+  s.rect(x+16,60,13,3,ink);s.rect(x+35,60,13,3,ink)
  elif pose==2:
-  s.rect(x+13,36,8,13,skin);s.rect(x+44,35,8,13,skin)
-  s.rect(x+19,54,11,7,brown);s.rect(x+35,54,11,7,brown)
-  s.rect(x+16,60,16,4,ink);s.rect(x+34,60,16,4,ink)
+  s.rect(x+8,40,12,8,(31,76,139,255));s.rect(x+44,43,12,8,(31,76,139,255))
+  s.rect(x+8,46,8,7,skin);s.rect(x+49,49,8,7,skin)
+  s.rect(x+14,59,14,4,ink);s.rect(x+36,59,14,4,ink)
  else:
-  s.rect(x+12,39,9,13,skin);s.rect(x+43,39,9,13,skin)
-  s.rect(x+21,55,10,7,brown);s.rect(x+34,55,10,7,brown)
-  s.rect(x+18,60,15,4,ink);s.rect(x+33,60,15,4,ink)
- # cloak/scarf accent and highlights
- s.rect(x+16,34,5,13,(179,72,53,255));s.rect(x+42,34,5,13,(179,72,53,255))
- s.rect(x+22,40,3,3,(131,181,184,255));s.rect(x+38,40,3,3,(131,181,184,255))
+  s.rect(x+9,44,12,8,(31,76,139,255));s.rect(x+43,44,12,8,(31,76,139,255))
+  s.rect(x+10,50,8,6,skin);s.rect(x+46,50,8,6,skin)
+  s.rect(x+17,60,13,4,ink);s.rect(x+34,60,13,4,ink)
+ # ornate shoulder cape and starry trim
+ s.rect(x+17,44,5,12,(85,151,205,255));s.rect(x+42,44,5,12,(85,151,205,255))
+ s.rect(x+22,55,3,2,gold);s.rect(x+39,55,3,2,gold)
+ s.rect(x+28,14,3,3,(255,244,180,255))
 hero_sprite(0,0);hero_sprite(64,1);hero_sprite(128,2)
 # One complete, isolated wizard character sprite in the 64x64 cell.
 # Strong silhouette: pointed hat, single face and beard, robe, arms and one staff.
