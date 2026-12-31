@@ -89,7 +89,7 @@ public class MainActivity extends Activity {
         void startLevel(int n){
             level=n;
             if(level==1){platforms=new float[][]{{0,530,360,18},{0,465,175,14},{185,380,115,14},{25,295,130,14},{170,210,120,14},{255,130,105,14}};coinStart=new float[][]{{80,438},{235,353},{90,268},{215,183},{245,102},{35,494},{265,438},{140,268}};}
-            else{platforms=new float[][]{{0,530,360,18},{0,455,112,14},{135,390,100,14},{260,330,100,14},{180,260,90,14},{40,195,90,14},{225,130,135,14}};coinStart=new float[][]{{55,428},{185,363},{310,303},{215,233},{75,168},{285,103},{92,428},{160,363}};}
+            else{platforms=new float[][]{{0,530,360,18},{0,455,112,14},{135,390,100,14},{260,330,100,14},{180,260,90,14},{40,195,90,14},{225,130,135,14}};coinStart=new float[][]{{55,428},{185,363},{310,303},{215,233},{75,168},{235,103},{92,428},{160,363}};}
             px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;for(int i=0;i<8;i++)burstAt[i]=0;
             message="¡Juntá las 8 monedas y abrí el portal!";last=System.currentTimeMillis();invalidate();
         }
