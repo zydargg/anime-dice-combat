@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
             soundPool.setOnLoadCompleteListener((pool,id,status)->{if(status==0&&id==ambientSound){ambientReady=true;if(ambientRequested)startAmbient();}});
             coinSound=loadSound("coin.wav");jumpSound=loadSound("jump.wav");winSound=loadSound("win.wav");loseSound=loadSound("lose.wav");portalSound=loadSound("portal.wav");ambientSound=loadSound("forest_ambience.wav");
             voice=new TextToSpeech(MainActivity.this,status->{if(status==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","ES"));voice.setSpeechRate(0.88f);voiceReady=true;}});
-            startIntroMusic();
+            startIntroMusic();startLevel(1);mode=5;
         }
         int loadSound(String name){try(AssetFileDescriptor fd=getAssets().openFd(name)){return soundPool.load(fd,1);}catch(Exception e){return 0;}}
         void playFx(int id){if(soundPool!=null&&id!=0)soundPool.play(id,0.68f,0.68f,2,0,1f);else if(tones!=null)tones.startTone(ToneGenerator.TONE_PROP_BEEP,100);}
@@ -112,7 +112,7 @@ public class MainActivity extends Activity {
         }
         void reset(){startLevel(level);}
         void speakCaray(){if(voiceReady){android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.85f);voice.speak("ay caray",TextToSpeech.QUEUE_FLUSH,b,"caray");}}
-        void speakJumpLine(){if(voiceReady){String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
+        void speakJumpLine(){if(voiceReady){android.os.Bundle y=new android.os.Bundle();y.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.18f);voice.speak("yip",TextToSpeech.QUEUE_FLUSH,y,"jump_yip");String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_ADD,b,"jump_line");}}
         void speakQuestion(){if(voiceReady){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito","Santos saltamontes","mi papá me pegaba con un fierro"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
         void activateQuestion(){speakQuestion();questionPresses++;if(questionPresses%3==0){fairyForm=!fairyForm;message=fairyForm?"¡Te convertiste en hadita!":"¡Volviste a ser el mago!";}}
         void color(int c){
@@ -190,7 +190,7 @@ public class MainActivity extends Activity {
             }
             // Meta: tocar físicamente al mago. La zona coincide con su cuerpo
             // y evita que el acceso dependa de un portal invisible o de un pixel exacto.
-            boolean touchingPortal=px+28>285&&px<345&&py+36>35&&py<135;
+            float[] topPlatform=platforms[platforms.length-1];float portalX=Math.max(2,Math.min(291,topPlatform[0]+(topPlatform[2]-67)/2));float portalY=topPlatform[1]-99;boolean touchingPortal=px+28>portalX&&px<portalX+67&&py+36>portalY&&py<portalY+104;
             if(touchingPortal){if(collected==8){mode=3;left=right=jumpHeld=false;playFx(portalSound);message="¡Entraste al portal!";}else message="Te faltan "+(8-collected)+" monedas.";}
             boolean onRedButton=px+28>302&&px<330&&py+36>=510&&py+36<=538;
             if(onRedButton&&!redButtonLatched){redButtonLatched=true;activateQuestion();}if(!onRedButton)redButtonLatched=false;
@@ -225,7 +225,8 @@ public class MainActivity extends Activity {
                     rect(c,x+3,a[1]+9,3,2,0xFF69432F);
                 }
             }
-            // The wizard is the only goal character; portal graphics are removed.\n            drawPortal(c);drawMagicEffects(c);drawVampires(c);drawFireballs(c);
+            // El maguito azul es el personaje jugable; el objetivo final es el portal.
+            drawPortal(c);drawMagicEffects(c);drawVampires(c);drawFireballs(c);
             // HUD panel.
             rect(c,9,9,342,53,0xFF080F20);rect(c,12,12,336,47,0xFF263651);
             text(c,"NIVEL "+level,20,31,11,0xFF9CEBD5);text(c,"MONEDAS",112,31,11,0xFFFFE6A1);text(c,collected+"/8",205,31,14,0xFFFFD45C);
@@ -250,7 +251,7 @@ public class MainActivity extends Activity {
         void drawHero(Canvas c,float x,float y){if(fairyForm)drawPlayerFairy(c,x,y);else drawPlayerWizard(c,x,y);}
         void drawPlayerWizard(Canvas c,float x,float y){float yy=y+(left||right?Math.abs((float)Math.sin(anim*13))*1.2f:0);rect(c,x+4,yy+25,8,10,0xFF173B65);rect(c,x+17,yy+25,8,10,0xFF173B65);rect(c,x+3,yy+13,23,17,0xFF24578B);rect(c,x+6,yy+15,17,13,0xFF397DB0);rect(c,x+13,yy+16,4,13,0xFFFFD36A);rect(c,x+7,yy+5,16,13,0xFFE8B98E);rect(c,x+9,yy+10,4,2,0xFF1C2033);rect(c,x+18,yy+10,4,2,0xFF1C2033);rect(c,x+6,yy+14,18,8,0xFFE5E1D7);rect(c,x+9,yy+18,13,5,0xFFBFC6D0);rect(c,x+4,yy+4,22,4,0xFF263B68);rect(c,x+8,yy-2,14,8,0xFF263B68);rect(c,x+11,yy-7,8,8,0xFF365A94);rect(c,x+13,yy-10,4,5,0xFFFFD36A);rect(c,x+1,yy+18,5,9,0xFF24578B);rect(c,x+23,yy+18,5,9,0xFF24578B);}
         void drawPlayerFairy(Canvas c,float x,float y){float yy=y+(float)Math.sin(anim*3)*.7f,flap=(float)Math.sin(anim*19)*4;round(c,x-1,yy+7-flap*.2f,11,12,5,0xBFEAFBFF);round(c,x+17,yy+7+flap*.2f,11,12,5,0xBFEAFBFF);rect(c,x+9,yy+3,10,10,0xFFFFD7A8);rect(c,x+8,yy+1,12,5,0xFFFFE8BD);rect(c,x+10,yy+6,2,2,0xFF26364A);rect(c,x+16,yy+6,2,2,0xFF26364A);rect(c,x+8,yy+13,13,13,0xFFBCEBD6);rect(c,x+6,yy+15,17,9,0xFF8ACDB5);rect(c,x+8,yy+25,6,9,0xFFFFD7A8);rect(c,x+17,yy+25,6,9,0xFFFFD7A8);for(int i=0;i<3;i++){float a=anim*2+i*2.1f;rect(c,x+14+(int)(Math.cos(a)*14),yy+16+(int)(Math.sin(a)*12),2,2,0xFFFFE7A5);}}
-        void drawPortal(Canvas c){float pulse=(float)Math.sin(anim*3)*2;round(c,284-pulse,31-pulse,67+pulse*2,104+pulse*2,28,0xFF17233A);round(c,291,37,53,92,24,0xFF7A4BC2);round(c,297,43,41,80,20,0xFF172B4D);round(c,302,48,31,70,15,0xFF5BC6C0);round(c,307,53,21,60,11,0xFF17233A);for(int i=0;i<7;i++){float a=anim*1.5f+i*6.283f/7;float xx=318+(float)Math.cos(a)*35,yy=83+(float)Math.sin(a)*51;rect(c,xx,yy,3,3,0xFFFFE7A5);}}
+        void drawPortal(Canvas c){float[] top=platforms[platforms.length-1];float x=Math.max(2,Math.min(291,top[0]+(top[2]-67)/2));float y=top[1]-99;float pulse=(float)Math.sin(anim*3)*2;round(c,x-pulse,y-pulse,67+pulse*2,104+pulse*2,28,0xFF17233A);round(c,x+7,y+6,53,92,24,0xFF7A4BC2);round(c,x+13,y+12,41,80,20,0xFF172B4D);round(c,x+18,y+17,31,70,15,0xFF5BC6C0);round(c,x+23,y+22,21,60,11,0xFF17233A);for(int i=0;i<7;i++){float a=anim*1.5f+i*6.283f/7;float xx=x+34+(float)Math.cos(a)*35,yy=y+52+(float)Math.sin(a)*51;rect(c,xx,yy,3,3,0xFFFFE7A5);}}
         void drawWizard(Canvas c){
             if(sprites.containsKey("wizard")){
                 drawSprite(c,"wizard",276,27,78,83);
