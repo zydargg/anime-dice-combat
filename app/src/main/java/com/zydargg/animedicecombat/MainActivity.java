@@ -57,7 +57,7 @@ public class MainActivity extends Activity {
         }
 
         void reset(){
-            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=false;
+            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;
             collected=0;coins=new boolean[8];mode=0;die=1;dieSpin=0;for(int i=0;i<8;i++)burstAt[i]=0;
             message="¡Juntá las 8 monedas y abrí el portal!";last=System.currentTimeMillis();
             invalidate();
@@ -103,17 +103,30 @@ public class MainActivity extends Activity {
             vx=left?-190:right?190:0;
             
             float previousBottom=py+36;
-            vy+=1150*dt;px+=vx*dt;px=Math.max(1,Math.min(337,px));py+=vy*dt;
+            vy+=1150*dt;
+            px+=vx*dt;
+            px=Math.max(1,Math.min(332,px));
+            py+=vy*dt;
             onGround=false;
             if(vy>=0){
+                float nextBottom=py+36;
+                float landingTop=Float.POSITIVE_INFINITY;
                 for(float[] a:platforms){
-                    float l=a[0],top=a[1],r=a[0]+a[2];
-                    if(px+28>l+1&&px<r-1&&previousBottom<=top+1&&py+36>=top){
-                        py=top-36;vy=0;onGround=true;
-                    }
+                    float leftEdge=a[0],rightEdge=a[0]+a[2],top=a[1];
+                    boolean overlaps=px+28>leftEdge+1&&px<rightEdge-1;
+                    boolean crosses=previousBottom<=top+2&&nextBottom>=top;
+                    if(overlaps&&crosses&&top<landingTop)landingTop=top;
+                }
+                if(landingTop<Float.POSITIVE_INFINITY){
+                    py=landingTop-36;
+                    vy=0;
+                    onGround=true;
                 }
             }
-            if(py>555){px=8;py=494;vy=0;onGround=true;message="¡Ups! Volviste al suelo.";}
+            if(py>555){
+                px=8;py=494;vx=vy=0;onGround=true;
+                message="¡Ups! Volviste al suelo.";
+            }
             for(int i=0;i<coins.length;i++)if(!coins[i]){
                 float dx=px+11-coinStart[i][0],dy=py+18-coinStart[i][1];
                 if(dx*dx+dy*dy<27*27){coins[i]=true;collected++;burstX[i]=coinStart[i][0];burstY[i]=coinStart[i][1];burstAt[i]=System.currentTimeMillis();message="¡Moneda! "+collected+"/8";}
