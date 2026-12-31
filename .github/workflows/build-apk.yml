@@ -20,6 +20,8 @@ jobs:
       - uses: android-actions/setup-android@v4
       - name: Install Android SDK
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Generate original pixel-art and sound assets
+        run: python3 tools/generate_assets.py
       - name: Build optimized release APK
         run: gradle assembleRelease
       - name: Verify APK integrity and alignment
