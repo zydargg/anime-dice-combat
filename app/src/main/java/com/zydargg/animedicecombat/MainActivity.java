@@ -200,7 +200,7 @@ public class MainActivity extends Activity {
             // Meta: tocar físicamente al mago. La zona coincide con su cuerpo
             // y evita que el acceso dependa de un portal invisible o de un pixel exacto.
             float[] topPlatform=platforms[platforms.length-1];float portalX=Math.max(2,Math.min(291,topPlatform[0]+(topPlatform[2]-67)/2));float portalY=topPlatform[1]-99;boolean touchingPortal=px+28>portalX&&px<portalX+67&&py+36>portalY&&py<portalY+104;
-            if(touchingPortal){if(collected==8&&!bossAlive){left=right=jumpHeld=false;playFx(portalSound);playFx(winSound);if(level==10){mode=2;endAt=now+5000;if(voiceReady)voice.speak("Gracias por jugar. Invitame a comer papafritas",TextToSpeech.QUEUE_FLUSH,null,"final_thanks");}else{mode=1;transitionAt=now+2000;}message="¡Nivel superado!";}else if(bossAlive)message="¡Derrotá al jefe! "+bossHp+" golpes restantes.";else message="Te faltan "+(8-collected)+" monedas.";}
+            if(touchingPortal){if(collected==8&&!bossAlive){left=right=jumpHeld=false;playFx(portalSound);playFx(winSound);if(level==10){mode=2;endAt=now+5000;if(voiceReady)voice.speak("Gracias por jugar. Invitame a comer papafritas",TextToSpeech.QUEUE_ADD,null,"final_thanks");}else{mode=1;transitionAt=now+2000;}message="¡Nivel superado!";}else if(bossAlive)message="¡Derrotá al jefe! "+bossHp+" golpes restantes.";else message="Te faltan "+(8-collected)+" monedas.";}
             boolean onRedButton=px+28>302&&px<330&&py+36>=510&&py+36<=538;
             if(onRedButton&&!redButtonLatched){redButtonLatched=true;activateQuestion();}if(!onRedButton)redButtonLatched=false;
         }
