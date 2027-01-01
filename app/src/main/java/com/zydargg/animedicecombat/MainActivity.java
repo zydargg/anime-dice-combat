@@ -51,9 +51,9 @@ public class MainActivity extends Activity {
         int bossHp=0;
         float bossX=270,bossY=472,bossV=-48;
         // Enemigos y proyectiles: el mago dispara a ambos lados cada dos segundos.
-        final float[] vampX=new float[4],vampY=new float[4],vampV=new float[4];
-        final boolean[] vampAlive=new boolean[4],vampVertical=new boolean[4];
-        final float[] vampBaseY=new float[4];
+        final float[] vampX=new float[5],vampY=new float[5],vampV=new float[5];
+        final boolean[] vampAlive=new boolean[5],vampVertical=new boolean[5];
+        final float[] vampBaseY=new float[5];
         final float[] fireX=new float[8],fireY=new float[8],fireVX=new float[8],fireVY=new float[8];
         final boolean[] fireActive=new boolean[8];
         long nextFireAt=0;
@@ -118,13 +118,13 @@ public class MainActivity extends Activity {
             platformBaseX=new float[platforms.length];platformAmplitude=new float[platforms.length];platformBaseY=new float[platforms.length];platformAmplitudeY=new float[platforms.length];
             for(int i=0;i<platforms.length;i++){platformBaseX[i]=platforms[i][0];platformBaseY[i]=platforms[i][1];if(level==8&&i>0&&i<platforms.length-1&&i%2==0)platformAmplitude[i]=28;if(level==9&&i>0&&i<platforms.length-1&&i%2==1)platformAmplitudeY[i]=24;if(level==10&&i>0&&i<platforms.length-1){if(i%2==0)platformAmplitude[i]=18;if(i%2==1)platformAmplitudeY[i]=16;}}
             px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;redButtonLatched=false;for(int i=0;i<8;i++)burstAt[i]=0;
-            for(int i=0;i<4;i++){vampAlive[i]=i<Math.min(level,4);vampX[i]=65+i*72;int pi=Math.min(1+i,platforms.length-1);vampY[i]=platforms[pi][1]-31;vampBaseY[i]=vampY[i];vampVertical[i]=level>=6&&(i==1||i==3);vampV[i]=(i%2==0?1:-1)*(62+i*13+(level-1)*7);}
+            for(int i=0;i<vampAlive.length;i++){vampAlive[i]=i<(level>=9?5:Math.min(level,4));vampX[i]=42+i*68;int pi=Math.min(1+i,platforms.length-1);vampY[i]=platforms[pi][1]-31;vampBaseY[i]=vampY[i];vampVertical[i]=level>=6&&(i==1||i==3||i==4);vampV[i]=(i%2==0?1:-1)*(62+i*13+(level-1)*7);}
             for(int i=0;i<8;i++)fireActive[i]=false;nextFireAt=System.currentTimeMillis()+2000;
             message="¡Juntá las 8 monedas y buscá el portal!";last=System.currentTimeMillis();invalidate();
         }
         void reset(){startLevel(level);}
-        void speakJumpLine(){if(voiceReady){String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá","Estos vampiritos del orto","Fuego para todos imbéciles","por la horda","ya quiero irme a mi casa a cagar","Hongo porongo","juega bien manco","me pica la raja"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"jump_line");}}
-        void speakQuestion(){if(voiceReady){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito","Santos saltamontes","mi papá me pegaba con un fierro","Ayer me caí a un pozo","Perdí la casa apostando","kiero mi papaya maldita sea","salchipapa","pito pete poto pato pucho","¿dónde está el baño?","me tire otro pedorrito perdón"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_FLUSH,b,"question_voice");}}
+        void speakJumpLine(){if(voiceReady){String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá","Estos vampiritos del orto","Fuego para todos imbéciles","por la horda","ya quiero irme a mi casa a cagar","Hongo porongo","juega bien manco","me pica la raja"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_ADD,b,"jump_line_"+jumpLineIndex);}}
+        void speakQuestion(){if(voiceReady){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito","Santos saltamontes","mi papá me pegaba con un fierro","Ayer me caí a un pozo","Perdí la casa apostando","kiero mi papaya maldita sea","salchipapa","pito pete poto pato pucho","¿dónde está el baño?","me tire otro pedorrito perdón"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_ADD,b,"question_voice_"+questionLineIndex);}}
         void activateQuestion(){speakQuestion();questionPresses++;if(questionPresses%3==0){fairyForm=!fairyForm;message=fairyForm?"¡Te convertiste en hadita!":"¡Volviste a ser el mago!";}}
         void color(int c){
             p.setColor(c);
@@ -186,8 +186,8 @@ public class MainActivity extends Activity {
                 for(int dir=-1;dir<=1;dir+=2){int slot=-1;for(int k=0;k<fireActive.length;k++)if(!fireActive[k]){slot=k;break;}if(slot>=0){fireActive[slot]=true;fireX[slot]=px+14;fireY[slot]=py+17;fireVX[slot]=fairyForm?0:dir*270;fireVY[slot]=fairyForm?dir*270:0;}}
                 nextFireAt=now+2000;
             }
-            for(int i=0;i<fireActive.length;i++)if(fireActive[i]){fireX[i]+=fireVX[i]*dt;fireY[i]+=fireVY[i]*dt;if(fireX[i]<-18||fireX[i]>378||fireY[i]<-18||fireY[i]>658){fireActive[i]=false;continue;}for(int v=0;v<4;v++)if(vampAlive[v]){float dx=fireX[i]-(vampX[v]+12),dy=fireY[i]-(vampY[v]+15);if(dx*dx+dy*dy<22*22){vampAlive[v]=false;fireActive[i]=false;playFx(winSound);break;}}if(fireActive[i]&&bossAlive){float dx=fireX[i]-(bossX+22),dy=fireY[i]-(bossY+25);if(dx*dx+dy*dy<31*31){bossHp--;fireActive[i]=false;playFx(bossHp<=0?winSound:coinSound);if(bossHp<=0){bossAlive=false;message="¡JEFE DERROTADO!";}}}}
-            for(int i=0;i<4;i++)if(vampAlive[i]){vampX[i]+=vampV[i]*dt;if(vampX[i]<8){vampX[i]=8;vampV[i]=Math.abs(vampV[i]);}if(vampX[i]>340){vampX[i]=340;vampV[i]=-Math.abs(vampV[i]);}if(vampVertical[i])vampY[i]=vampBaseY[i]+(float)Math.sin(anim*2.2+i*1.7)*42;float dx=px+14-(vampX[i]+12),dy=py+18-(vampY[i]+15);if(dx*dx+dy*dy<25*25){playFx(loseSound);reset();return;}}
+            for(int i=0;i<fireActive.length;i++)if(fireActive[i]){fireX[i]+=fireVX[i]*dt;fireY[i]+=fireVY[i]*dt;if(fireX[i]<-18||fireX[i]>378||fireY[i]<-18||fireY[i]>658){fireActive[i]=false;continue;}for(int v=0;v<vampAlive.length;v++)if(vampAlive[v]){float dx=fireX[i]-(vampX[v]+12),dy=fireY[i]-(vampY[v]+15);if(dx*dx+dy*dy<22*22){vampAlive[v]=false;fireActive[i]=false;playFx(winSound);break;}}if(fireActive[i]&&bossAlive){float dx=fireX[i]-(bossX+22),dy=fireY[i]-(bossY+25);if(dx*dx+dy*dy<31*31){bossHp--;fireActive[i]=false;playFx(bossHp<=0?winSound:coinSound);if(bossHp<=0){bossAlive=false;message="¡JEFE DERROTADO!";}}}}
+            for(int i=0;i<vampAlive.length;i++)if(vampAlive[i]){vampX[i]+=vampV[i]*dt;if(vampX[i]<8){vampX[i]=8;vampV[i]=Math.abs(vampV[i]);}if(vampX[i]>340){vampX[i]=340;vampV[i]=-Math.abs(vampV[i]);}if(vampVertical[i])vampY[i]=vampBaseY[i]+(float)Math.sin(anim*2.2+i*1.7)*42;float dx=px+14-(vampX[i]+12),dy=py+18-(vampY[i]+15);if(dx*dx+dy*dy<25*25){playFx(loseSound);reset();return;}}
             if(bossAlive&&px+26>bossX+7&&px+4<bossX+38&&py+36>bossY+2&&py<bossY+47){playFx(loseSound);reset();return;}
             if(py>555){
                 px=8;py=494;vx=vy=0;onGround=true;
@@ -296,7 +296,7 @@ public class MainActivity extends Activity {
             }
         }
         void drawVampires(Canvas c){
-            for(int i=0;i<4;i++)if(vampAlive[i]){float x=vampX[i],y=vampY[i],flap=(float)Math.sin(anim*17+i)*4;round(c,x-5,y+5-flap,12,10,5,0xFF51416D);round(c,x+16,y+5+flap,12,10,5,0xFF51416D);rect(c,x+4,y+4,17,20,0xFF352342);rect(c,x+6,y,14,14,0xFFE0C5B8);rect(c,x+7,y+8,4,3,0xFFFF3D4F);rect(c,x+16,y+8,4,3,0xFFFF3D4F);rect(c,x+7,y+14,13,9,0xFF1E172B);rect(c,x+8,y+19,4,6,0xFFECE2D6);rect(c,x+16,y+19,4,6,0xFFECE2D6);rect(c,x+9,y+1,3,5,0xFFECE2D6);rect(c,x+17,y+1,3,5,0xFFECE2D6);}
+            for(int i=0;i<vampAlive.length;i++)if(vampAlive[i]){float x=vampX[i],y=vampY[i],flap=(float)Math.sin(anim*17+i)*4;round(c,x-5,y+5-flap,12,10,5,0xFF51416D);round(c,x+16,y+5+flap,12,10,5,0xFF51416D);rect(c,x+4,y+4,17,20,0xFF352342);rect(c,x+6,y,14,14,0xFFE0C5B8);rect(c,x+7,y+8,4,3,0xFFFF3D4F);rect(c,x+16,y+8,4,3,0xFFFF3D4F);rect(c,x+7,y+14,13,9,0xFF1E172B);rect(c,x+8,y+19,4,6,0xFFECE2D6);rect(c,x+16,y+19,4,6,0xFFECE2D6);rect(c,x+9,y+1,3,5,0xFFECE2D6);rect(c,x+17,y+1,3,5,0xFFECE2D6);}
         }
         void drawBoss(Canvas c){
             float x=bossX,y=bossY,flap=(float)Math.sin(anim*12)*5;
