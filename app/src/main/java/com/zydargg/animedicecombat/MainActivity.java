@@ -13,6 +13,9 @@ import android.content.res.AssetFileDescriptor;
 import android.speech.tts.TextToSpeech;
 import java.util.Locale;
 import java.util.HashMap;
+import java.util.ArrayDeque;
+import android.os.Handler;
+import android.speech.tts.UtteranceProgressListener;
 import java.io.InputStream;
 
 public class MainActivity extends Activity {
@@ -44,7 +47,11 @@ public class MainActivity extends Activity {
         int collected=0,mode=5;
         ToneGenerator tones;
         TextToSpeech voice;
-        boolean voiceReady=false,questionPapayaNext=false,jumpJoderNext=false;
+        boolean voiceReady=false,questionPapayaNext=false,jumpJoderNext=false,voiceSpeaking=false;
+        final ArrayDeque<VoiceLine> voiceQueue=new ArrayDeque<>();
+        final Handler voiceHandler=new Handler(android.os.Looper.getMainLooper());
+        final Runnable voiceIdle=new Runnable(){@Override public void run(){voiceQueue.clear();}};
+        class VoiceLine{final String text;final float volume;VoiceLine(String t,float v){text=t;volume=v;}}
         long last=0,transitionAt=0,endAt=0;
         float anim=0;
         boolean bossAlive=false;
@@ -67,7 +74,7 @@ public class MainActivity extends Activity {
             soundPool=new SoundPool.Builder().setMaxStreams(8).build();
             soundPool.setOnLoadCompleteListener((pool,id,status)->{if(status==0&&id==ambientSound){ambientReady=true;if(ambientRequested)startAmbient();}});
             coinSound=loadSound("coin.wav");jumpSound=loadSound("jump.wav");winSound=loadSound("win.wav");loseSound=loadSound("lose.wav");portalSound=loadSound("portal.wav");ambientSound=loadSound("forest_ambience.wav");
-            voice=new TextToSpeech(MainActivity.this,status->{if(status==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","ES"));voice.setSpeechRate(0.88f);voiceReady=true;}});
+            voice=new TextToSpeech(MainActivity.this,status->{if(status==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","ES"));voice.setSpeechRate(0.88f);voice.setOnUtteranceProgressListener(new UtteranceProgressListener(){@Override public void onStart(String id){} @Override public void onDone(String id){voiceHandler.post(()->{voiceSpeaking=false;speakNextQueuedLine();});} @Override public void onError(String id){voiceHandler.post(()->{voiceSpeaking=false;speakNextQueuedLine();});}});voiceReady=true;}});
             startIntroMusic();startLevel(1);mode=5;
         }
         int loadSound(String name){try(AssetFileDescriptor fd=getAssets().openFd(name)){return soundPool.load(fd,1);}catch(Exception e){return 0;}}
@@ -123,8 +130,10 @@ public class MainActivity extends Activity {
             message="¡Juntá las 8 monedas y buscá el portal!";last=System.currentTimeMillis();invalidate();
         }
         void reset(){startLevel(level);}
-        void speakJumpLine(){if(voiceReady){String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá","Estos vampiritos del orto","Fuego para todos imbéciles","por la horda","ya quiero irme a mi casa a cagar","Hongo porongo","juega bien manco","me pica la raja"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.88f);voice.speak(line,TextToSpeech.QUEUE_ADD,b,"jump_line_"+jumpLineIndex);}}
-        void speakQuestion(){if(voiceReady){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito","Santos saltamontes","mi papá me pegaba con un fierro","Ayer me caí a un pozo","Perdí la casa apostando","kiero mi papaya maldita sea","salchipapa","pito pete poto pato pucho","¿dónde está el baño?","me tire otro pedorrito perdón"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,0.9f);voice.speak(line,TextToSpeech.QUEUE_ADD,b,"question_voice_"+questionLineIndex);}}
+        void enqueueButtonVoice(String line,float volume){if(!voiceReady)return;voiceQueue.addLast(new VoiceLine(line,volume));voiceHandler.removeCallbacks(voiceIdle);voiceHandler.postDelayed(voiceIdle,3500);speakNextQueuedLine();}
+        void speakNextQueuedLine(){if(!voiceReady||voiceSpeaking||voiceQueue.isEmpty())return;VoiceLine next=voiceQueue.removeFirst();android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,next.volume);voiceSpeaking=true;voice.speak(next.text,TextToSpeech.QUEUE_FLUSH,b,"button_voice_"+System.nanoTime());}
+        void speakJumpLine(){String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá","Estos vampiritos del orto","Fuego para todos imbéciles","por la horda","ya quiero irme a mi casa a cagar","Hongo porongo","juega bien manco","me pica la raja"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;enqueueButtonVoice(line,0.88f);}
+        void speakQuestion(){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito","Santos saltamontes","mi papá me pegaba con un fierro","Ayer me caí a un pozo","Perdí la casa apostando","kiero mi papaya maldita sea","salchipapa","pito pete poto pato pucho","¿dónde está el baño?","me tire otro pedorrito perdón"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;enqueueButtonVoice(line,0.9f);}
         void activateQuestion(){speakQuestion();questionPresses++;if(questionPresses%3==0){fairyForm=!fairyForm;message=fairyForm?"¡Te convertiste en hadita!":"¡Volviste a ser el mago!";}}
         void color(int c){
             p.setColor(c);
