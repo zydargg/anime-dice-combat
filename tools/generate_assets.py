@@ -168,5 +168,18 @@ def audio(name,notes,duration,volume=.4,kind="sine",ambient=False):
 audio("coin.wav",[880,1175,1568],.36,.52);audio("jump.wav",[420,560,680],.28,.22,"triangle")
 audio("win.wav",[523,659,784,1047,1318],1.15,.46);audio("lose.wav",[440,370,294,220],.95,.42,"triangle")
 audio("portal.wav",[392,523,659,784],.75,.32);audio("forest_ambience.wav",[],8,.40,ambient=True)
+# Small original explosion: a short noisy crack with a descending low-frequency tail.
+def explosion(name="explosion.wav",duration=.34,volume=.58):
+ rate=11025;data=bytearray()
+ for i in range(int(rate*duration)):
+  q=i/rate;t=q/duration;env=(1-t)**2
+  noise=random.uniform(-1,1)*(.72 if t<.18 else .30)
+  freq=115-78*t
+  thump=math.sin(2*math.pi*freq*q)*math.exp(-t*8)
+  crack=math.sin(2*math.pi*(1700-1100*t)*q)*math.exp(-t*24)
+  v=(noise*.55+thump*.62+crack*.20)*env
+  data.append(max(0,min(255,int(128+127*volume*v))))
+ with wave.open(str(out/name),"wb") as f:f.setnchannels(1);f.setsampwidth(1);f.setframerate(rate);f.writeframes(data)
+explosion()
 print("Generated game art and audio:")
 for f in sorted(out.iterdir()):print(f"{f.name}: {f.stat().st_size} bytes")
