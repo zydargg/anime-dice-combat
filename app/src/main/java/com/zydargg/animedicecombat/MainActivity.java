@@ -31,7 +31,7 @@ public class MainActivity extends Activity {
         final HashMap<String,Bitmap> sprites=new HashMap<>();
         Bitmap forestBackground,titleBackground,tileAtlas,detailsAtlas;
         SoundPool soundPool;
-        int coinSound,jumpSound,winSound,loseSound,portalSound,ambientSound,ambientStream=0;
+        int coinSound,jumpSound,winSound,loseSound,portalSound,ambientSound,explosionSound,ambientStream=0;
         AudioTrack introTrack;
         int questionPresses=0,questionLineIndex=0,jumpLineIndex=0;
         boolean fairyForm=false,redButtonLatched=false;
@@ -51,7 +51,7 @@ public class MainActivity extends Activity {
         final ArrayDeque<VoiceLine> voiceQueue=new ArrayDeque<>();
         final Handler voiceHandler=new Handler(android.os.Looper.getMainLooper());
         final Runnable voiceIdle=new Runnable(){@Override public void run(){voiceQueue.clear();}};
-        class VoiceLine{final String text;final float volume;VoiceLine(String t,float v){text=t;volume=v;}}
+        class VoiceLine{final String text;final float volume,pitch;VoiceLine(String t,float v,float pitch){text=t;volume=v;this.pitch=pitch;}}
         long last=0,transitionAt=0,endAt=0;
         float anim=0;
         boolean bossAlive=false;
@@ -66,6 +66,9 @@ public class MainActivity extends Activity {
         long nextFireAt=0;
         final float[] burstX=new float[8],burstY=new float[8];
         final long[] burstAt=new long[8];
+        final float[] vampBurstX=new float[5],vampBurstY=new float[5];
+        final long[] vampBurstAt=new long[5];
+        float bossJumpHeight=0;long nextBossJumpAt=0,bossJumpStartedAt=0;
         String message="¡Juntá las 8 monedas!";
         float scale=1,ox=0,oy=0;
 
@@ -73,8 +76,8 @@ public class MainActivity extends Activity {
             try{tones=new ToneGenerator(AudioManager.STREAM_MUSIC,32);}catch(Exception ignored){}
             soundPool=new SoundPool.Builder().setMaxStreams(8).build();
             soundPool.setOnLoadCompleteListener((pool,id,status)->{if(status==0&&id==ambientSound){ambientReady=true;if(ambientRequested)startAmbient();}});
-            coinSound=loadSound("coin.wav");jumpSound=loadSound("jump.wav");winSound=loadSound("win.wav");loseSound=loadSound("lose.wav");portalSound=loadSound("portal.wav");ambientSound=loadSound("forest_ambience.wav");
-            voice=new TextToSpeech(MainActivity.this,status->{if(status==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","ES"));voice.setSpeechRate(0.88f);voice.setOnUtteranceProgressListener(new UtteranceProgressListener(){@Override public void onStart(String id){} @Override public void onDone(String id){voiceHandler.post(()->{voiceSpeaking=false;speakNextQueuedLine();});} @Override public void onError(String id){voiceHandler.post(()->{voiceSpeaking=false;speakNextQueuedLine();});}});voiceReady=true;}});
+            coinSound=loadSound("coin.wav");jumpSound=loadSound("jump.wav");winSound=loadSound("win.wav");loseSound=loadSound("lose.wav");portalSound=loadSound("portal.wav");ambientSound=loadSound("forest_ambience.wav");explosionSound=loadSound("explosion.wav");
+            voice=new TextToSpeech(MainActivity.this,status->{if(status==TextToSpeech.SUCCESS){voice.setLanguage(new Locale("es","ES"));voice.setSpeechRate(0.88f);voice.setOnUtteranceProgressListener(new UtteranceProgressListener(){@Override public void onStart(String id){} @Override public void onDone(String id){voiceHandler.post(()->{if("boss_death".equals(id))voice.setPitch(1.0f);voiceSpeaking=false;speakNextQueuedLine();});} @Override public void onError(String id){voiceHandler.post(()->{if("boss_death".equals(id))voice.setPitch(1.0f);voiceSpeaking=false;speakNextQueuedLine();});}});voiceReady=true;}});
             startIntroMusic();startLevel(1);mode=5;
         }
         int loadSound(String name){try(AssetFileDescriptor fd=getAssets().openFd(name)){return soundPool.load(fd,1);}catch(Exception e){return 0;}}
@@ -120,18 +123,19 @@ public class MainActivity extends Activity {
             else if(level==7){platforms=new float[][]{{0,530,360,18},{10,465,58,14},{95,400,58,14},{185,335,58,14},{275,270,58,14},{200,205,65,14},{100,140,65,14},{10,82,92,14}};coinStart=new float[][]{{38,438},{124,373},{214,308},{304,243},{232,178},{132,113},{42,55},{170,373}};}
             else if(level==8){platforms=new float[][]{{0,530,360,18},{8,465,58,14},{95,395,62,14},{205,330,58,14},{285,265,62,14},{195,200,62,14},{85,135,62,14},{225,70,125,14}};coinStart=new float[][]{{36,438},{126,368},{236,303},{316,238},{226,173},{116,108},{286,43},{175,368}};}
             else if(level==9){platforms=new float[][]{{0,530,360,18},{20,465,62,14},{120,400,62,14},{230,335,62,14},{130,270,62,14},{20,205,62,14},{125,140,62,14},{245,75,105,14}};coinStart=new float[][]{{50,438},{150,373},{260,308},{160,243},{50,178},{155,113},{295,48},{190,373}};}
-            else{platforms=new float[][]{{0,530,360,18},{8,465,62,14},{95,405,62,14},{190,345,62,14},{275,285,62,14},{195,225,62,14},{105,165,62,14},{18,105,62,14},{145,48,75,14}};coinStart=new float[][]{{38,438},{126,378},{221,318},{306,258},{226,198},{136,138},{48,78},{182,21}};}
-            bossAlive=level==10;bossHp=bossAlive?3:0;bossX=270;bossY=472;bossV=-48;transitionAt=0;
+            else if(level==10){platforms=new float[][]{{0,530,360,18},{8,465,62,14},{95,405,62,14},{190,345,62,14},{275,285,62,14},{195,225,62,14},{105,165,62,14},{18,105,62,14},{145,48,75,14}};coinStart=new float[][]{{38,438},{126,378},{221,318},{306,258},{226,198},{136,138},{48,78},{182,21}};}else{platforms=new float[][]{{0,530,360,18},{12,462,50,14},{92,394,48,14},{170,326,48,14},{252,258,48,14},{180,190,48,14},{90,122,48,14},{235,54,110,14}};coinStart=new float[][]{{38,430},{116,362},{194,294},{276,226},{204,158},{114,90},{284,22},{160,362}};}
+            bossAlive=level==10;bossHp=bossAlive?3:0;bossX=270;bossY=472;bossV=-48;bossJumpHeight=0;bossJumpStartedAt=0;nextBossJumpAt=System.currentTimeMillis()+3000;transitionAt=0;
             platformBaseX=new float[platforms.length];platformAmplitude=new float[platforms.length];platformBaseY=new float[platforms.length];platformAmplitudeY=new float[platforms.length];
-            for(int i=0;i<platforms.length;i++){platformBaseX[i]=platforms[i][0];platformBaseY[i]=platforms[i][1];if(level==8&&i>0&&i<platforms.length-1&&i%2==0)platformAmplitude[i]=28;if(level==9&&i>0&&i<platforms.length-1&&i%2==1)platformAmplitudeY[i]=24;if(level==10&&i>0&&i<platforms.length-1){if(i%2==0)platformAmplitude[i]=18;if(i%2==1)platformAmplitudeY[i]=16;}}
-            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;redButtonLatched=false;for(int i=0;i<8;i++)burstAt[i]=0;
-            for(int i=0;i<vampAlive.length;i++){vampAlive[i]=i<(level>=9?5:Math.min(level,4));vampX[i]=42+i*68;int pi=Math.min(1+i,platforms.length-1);vampY[i]=platforms[pi][1]-31;vampBaseY[i]=vampY[i];vampVertical[i]=level>=6&&(i==1||i==3||i==4);vampV[i]=(i%2==0?1:-1)*(62+i*13+(level-1)*7);}
+            for(int i=0;i<platforms.length;i++){platformBaseX[i]=platforms[i][0];platformBaseY[i]=platforms[i][1];if(level==8&&i>0&&i<platforms.length-1&&i%2==0)platformAmplitude[i]=28;if(level==9&&i>0&&i<platforms.length-1&&i%2==1)platformAmplitudeY[i]=24;if(level==10&&i>0&&i<platforms.length-1){if(i%2==0)platformAmplitude[i]=18;if(i%2==1)platformAmplitudeY[i]=16;}if(level>=11&&i>0&&i<platforms.length-1){if(i%2==0)platformAmplitude[i]=27;if(i%2==1)platformAmplitudeY[i]=22;}}
+            px=48;py=494;vx=vy=0;left=right=jumpHeld=false;onGround=true;collected=0;coins=new boolean[8];mode=0;redButtonLatched=false;for(int i=0;i<8;i++)burstAt[i]=0;for(int i=0;i<5;i++)vampBurstAt[i]=0;
+            for(int i=0;i<vampAlive.length;i++){vampAlive[i]=i<(level>=9?5:Math.min(level,4));vampX[i]=42+i*68;int pi=Math.min(1+i,platforms.length-1);vampY[i]=platforms[pi][1]-31;vampBaseY[i]=vampY[i];vampVertical[i]=level>=6&&(i==1||i==3||i==4);vampV[i]=(i%2==0?1:-1)*(62+i*13+(level-1)*7);if(level>=11)vampVertical[i]=true;}
             for(int i=0;i<8;i++)fireActive[i]=false;nextFireAt=System.currentTimeMillis()+2000;
             message="¡Juntá las 8 monedas y buscá el portal!";last=System.currentTimeMillis();invalidate();
         }
         void reset(){startLevel(level);}
-        void enqueueButtonVoice(String line,float volume){if(!voiceReady)return;voiceQueue.addLast(new VoiceLine(line,volume));voiceHandler.removeCallbacks(voiceIdle);voiceHandler.postDelayed(voiceIdle,3500);speakNextQueuedLine();}
-        void speakNextQueuedLine(){if(!voiceReady||voiceSpeaking||voiceQueue.isEmpty())return;VoiceLine next=voiceQueue.removeFirst();android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,next.volume);voiceSpeaking=true;voice.speak(next.text,TextToSpeech.QUEUE_FLUSH,b,"button_voice_"+System.nanoTime());}
+        void enqueueButtonVoice(String line,float volume){if(!voiceReady)return;voiceQueue.addLast(new VoiceLine(line,volume,1.0f));voiceHandler.removeCallbacks(voiceIdle);voiceHandler.postDelayed(voiceIdle,3500);speakNextQueuedLine();}
+        void enqueueBossDeathVoice(){if(!voiceReady)return;voiceHandler.removeCallbacks(voiceIdle);voiceQueue.addFirst(new VoiceLine("aaaaa pero me cago en todo",0.96f,0.78f));speakNextQueuedLine();}
+        void speakNextQueuedLine(){if(!voiceReady||voiceSpeaking||voiceQueue.isEmpty())return;VoiceLine next=voiceQueue.removeFirst();android.os.Bundle b=new android.os.Bundle();b.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME,next.volume);voice.setPitch(next.pitch);voiceSpeaking=true;voice.speak(next.text,TextToSpeech.QUEUE_FLUSH,b,next.pitch<1.0f?"boss_death":"button_voice_"+System.nanoTime());}
         void speakJumpLine(){String[] lines={"ay caray","joder hombre","Waaa demonio maldito","ay, me tire un pedorrito","al infinito y más allá","Estos vampiritos del orto","Fuego para todos imbéciles","por la horda","ya quiero irme a mi casa a cagar","Hongo porongo","juega bien manco","me pica la raja"};String line=lines[jumpLineIndex%lines.length];jumpLineIndex++;enqueueButtonVoice(line,0.88f);}
         void speakQuestion(){String[] lines={"hoy fui al pelotero","dame la papaia","voy a destruir el universo","ay ay me picó un mosquito","Santos saltamontes","mi papá me pegaba con un fierro","Ayer me caí a un pozo","Perdí la casa apostando","kiero mi papaya maldita sea","salchipapa","pito pete poto pato pucho","¿dónde está el baño?","me tire otro pedorrito perdón"};String line=lines[questionLineIndex%lines.length];questionLineIndex++;enqueueButtonVoice(line,0.9f);}
         void activateQuestion(){speakQuestion();questionPresses++;if(questionPresses%3==0){fairyForm=!fairyForm;message=fairyForm?"¡Te convertiste en hadita!":"¡Volviste a ser el mago!";}}
@@ -155,9 +159,10 @@ public class MainActivity extends Activity {
             float dt=Math.min(.033f,Math.max(0,(now-last)/1000f));last=now;anim+=dt;
             if(mode==0)update(dt);
             if(mode==1&&level<10&&transitionAt>0&&now>=transitionAt){startLevel(level+1);}
-            if(mode==2&&endAt>0&&now>=endAt){mode=5;startIntroMusic();last=now;}
+            if(mode==2&&endAt>0&&now>=endAt){mode=6;last=now;}
             if(mode==5){drawIntro(real);drawFairy(real,180,350);real.restore();postInvalidateDelayed(40);return;}
             if(mode==2){drawThankYou(real);drawFairy(real,180,385);real.restore();postInvalidateDelayed(40);return;}
+            if(mode==6){drawContinueLevel11(real);real.restore();postInvalidateDelayed(40);return;}
             drawWorld(real);
             if(mode==1)drawEnd(real);
             drawFairy(real,55,405);
@@ -190,14 +195,14 @@ public class MainActivity extends Activity {
                 }
             }
             long now=System.currentTimeMillis();
-            if(bossAlive){bossX+=bossV*dt;if(bossX<18){bossX=18;bossV=Math.abs(bossV);}if(bossX>298){bossX=298;bossV=-Math.abs(bossV);}}
+            if(bossAlive){bossX+=bossV*dt;if(bossX<18){bossX=18;bossV=Math.abs(bossV);}if(bossX>298){bossX=298;bossV=-Math.abs(bossV);}if(now>=nextBossJumpAt){bossJumpStartedAt=now;nextBossJumpAt=now+3000;}if(bossJumpStartedAt>0){float jt=(now-bossJumpStartedAt)/650.0f;bossJumpHeight=jt<1?52.0f*4*jt*(1-jt):0;}}
             if(now>=nextFireAt){
                 for(int dir=-1;dir<=1;dir+=2){int slot=-1;for(int k=0;k<fireActive.length;k++)if(!fireActive[k]){slot=k;break;}if(slot>=0){fireActive[slot]=true;fireX[slot]=px+14;fireY[slot]=py+17;fireVX[slot]=fairyForm?0:dir*270;fireVY[slot]=fairyForm?dir*270:0;}}
                 nextFireAt=now+2000;
             }
-            for(int i=0;i<fireActive.length;i++)if(fireActive[i]){fireX[i]+=fireVX[i]*dt;fireY[i]+=fireVY[i]*dt;if(fireX[i]<-18||fireX[i]>378||fireY[i]<-18||fireY[i]>658){fireActive[i]=false;continue;}for(int v=0;v<vampAlive.length;v++)if(vampAlive[v]){float dx=fireX[i]-(vampX[v]+12),dy=fireY[i]-(vampY[v]+15);if(dx*dx+dy*dy<22*22){vampAlive[v]=false;fireActive[i]=false;playFx(winSound);break;}}if(fireActive[i]&&bossAlive){float dx=fireX[i]-(bossX+22),dy=fireY[i]-(bossY+25);if(dx*dx+dy*dy<31*31){bossHp--;fireActive[i]=false;playFx(bossHp<=0?winSound:coinSound);if(bossHp<=0){bossAlive=false;message="¡JEFE DERROTADO!";}}}}
+            for(int i=0;i<fireActive.length;i++)if(fireActive[i]){fireX[i]+=fireVX[i]*dt;fireY[i]+=fireVY[i]*dt;if(fireX[i]<-18||fireX[i]>378||fireY[i]<-18||fireY[i]>658){fireActive[i]=false;continue;}for(int v=0;v<vampAlive.length;v++)if(vampAlive[v]){float dx=fireX[i]-(vampX[v]+12),dy=fireY[i]-(vampY[v]+15);if(dx*dx+dy*dy<22*22){vampAlive[v]=false;fireActive[i]=false;vampBurstX[v]=vampX[v]+12;vampBurstY[v]=vampY[v]+14;vampBurstAt[v]=now;playFx(explosionSound);break;}}if(fireActive[i]&&bossAlive){float dx=fireX[i]-(bossX+22),dy=fireY[i]-(bossY+25);if(dx*dx+dy*dy<31*31){bossHp--;fireActive[i]=false;playFx(bossHp<=0?winSound:coinSound);if(bossHp<=0){bossAlive=false;message="¡JEFE DERROTADO!";enqueueBossDeathVoice();}}}}
             for(int i=0;i<vampAlive.length;i++)if(vampAlive[i]){vampX[i]+=vampV[i]*dt;if(vampX[i]<8){vampX[i]=8;vampV[i]=Math.abs(vampV[i]);}if(vampX[i]>340){vampX[i]=340;vampV[i]=-Math.abs(vampV[i]);}if(vampVertical[i])vampY[i]=vampBaseY[i]+(float)Math.sin(anim*2.2+i*1.7)*42;float dx=px+14-(vampX[i]+12),dy=py+18-(vampY[i]+15);if(dx*dx+dy*dy<25*25){playFx(loseSound);reset();return;}}
-            if(bossAlive&&px+26>bossX+7&&px+4<bossX+38&&py+36>bossY+2&&py<bossY+47){playFx(loseSound);reset();return;}
+            if(bossAlive&&px+26>bossX+7&&px+4<bossX+38&&py+36>bossY-bossJumpHeight+2&&py<bossY-bossJumpHeight+47){playFx(loseSound);reset();return;}
             if(py>555){
                 px=8;py=494;vx=vy=0;onGround=true;
                 message="¡Ups! Volviste al suelo.";
@@ -218,7 +223,7 @@ public class MainActivity extends Activity {
             // Original painted forest backdrop, with the animated game layer drawn above it.
             if(forestBackground!=null){p.setColor(Color.WHITE);p.setAntiAlias(false);p.setFilterBitmap(false);c.drawBitmap(forestBackground,null,new Rect(0,0,360,640),p);}else rect(c,0,0,360,640,0xFF111B38);
             // Cada nivel recibe una paleta ambiental propia sin alterar los sprites ni la jugabilidad.
-            if(level==2)rect(c,0,0,360,640,0x443B78B8);else if(level==3)rect(c,0,0,360,640,0x44D18A39);else if(level==4)rect(c,0,0,360,640,0x554D347F);else if(level==5)rect(c,0,0,360,640,0x553A7C66);else if(level==6)rect(c,0,0,360,640,0x555C6D91);else if(level==7)rect(c,0,0,360,640,0x665B3B79);else if(level==8)rect(c,0,0,360,640,0x66408C91);else if(level==9)rect(c,0,0,360,640,0x665C3044);else if(level==10)rect(c,0,0,360,640,0xAA180F27);
+            if(level==2)rect(c,0,0,360,640,0x443B78B8);else if(level==3)rect(c,0,0,360,640,0x44D18A39);else if(level==4)rect(c,0,0,360,640,0x554D347F);else if(level==5)rect(c,0,0,360,640,0x553A7C66);else if(level==6)rect(c,0,0,360,640,0x555C6D91);else if(level==7)rect(c,0,0,360,640,0x665B3B79);else if(level==8)rect(c,0,0,360,640,0x66408C91);else if(level==9)rect(c,0,0,360,640,0x665C3044);else if(level==10)rect(c,0,0,360,640,0xAA180F27);else if(level>=11)rect(c,0,0,360,640,0xAA351C42);
             // The forest painting stays visible; layered foliage sprites add depth.
             if(detailsAtlas!=null){
                 drawDetail(c,0,4,430,58,105);drawDetail(c,1,300,395,54,88);
@@ -244,7 +249,7 @@ public class MainActivity extends Activity {
                 }
             }
             // El maguito azul es el personaje jugable; el objetivo final es el portal.
-            drawPortal(c);drawMagicEffects(c);drawVampires(c);if(bossAlive)drawBoss(c);drawFireballs(c);
+            drawPortal(c);drawMagicEffects(c);drawVampires(c);drawVampireBursts(c);if(bossAlive)drawBoss(c);drawFireballs(c);
             // HUD panel.
             rect(c,9,9,342,53,0xFF080F20);rect(c,12,12,336,47,0xFF263651);
             text(c,"NIVEL "+level,20,31,11,0xFF9CEBD5);text(c,"MONEDAS",112,31,11,0xFFFFE6A1);text(c,collected+"/8",205,31,14,0xFFFFD45C);if(level==10&&bossAlive)centered(c,"JEFE "+bossHp+"/3",290,51,10,0xFFFF7777);
@@ -308,7 +313,7 @@ public class MainActivity extends Activity {
             for(int i=0;i<vampAlive.length;i++)if(vampAlive[i]){float x=vampX[i],y=vampY[i],flap=(float)Math.sin(anim*17+i)*4;round(c,x-5,y+5-flap,12,10,5,0xFF51416D);round(c,x+16,y+5+flap,12,10,5,0xFF51416D);rect(c,x+4,y+4,17,20,0xFF352342);rect(c,x+6,y,14,14,0xFFE0C5B8);rect(c,x+7,y+8,4,3,0xFFFF3D4F);rect(c,x+16,y+8,4,3,0xFFFF3D4F);rect(c,x+7,y+14,13,9,0xFF1E172B);rect(c,x+8,y+19,4,6,0xFFECE2D6);rect(c,x+16,y+19,4,6,0xFFECE2D6);rect(c,x+9,y+1,3,5,0xFFECE2D6);rect(c,x+17,y+1,3,5,0xFFECE2D6);}
         }
         void drawBoss(Canvas c){
-            float x=bossX,y=bossY,flap=(float)Math.sin(anim*12)*5;
+            float x=bossX,y=bossY-bossJumpHeight,flap=(float)Math.sin(anim*12)*5;
             round(c,x-9,y+7-flap,18,15,7,0xFF30233F);round(c,x+34,y+7+flap,18,15,7,0xFF30233F);
             rect(c,x+7,y+9,31,34,0xFF54253D);rect(c,x+10,y+2,25,24,0xFF9A5360);
             rect(c,x+11,y-2,7,12,0xFFE8D9C5);rect(c,x+28,y-2,7,12,0xFFE8D9C5);
@@ -320,6 +325,7 @@ public class MainActivity extends Activity {
         void drawFireballs(Canvas c){
             for(int i=0;i<fireActive.length;i++)if(fireActive[i]){float x=fireX[i],y=fireY[i],f=(float)Math.sin(anim*24+i)*2; p.setColor(0xFFFF5A18);p.setStyle(Paint.Style.FILL);c.drawCircle(x,y,8+f,p);p.setColor(0xFFFFC247);c.drawCircle(x,y,5,p);p.setColor(0xFFFFF0A0);c.drawCircle(x-fireVX[i]*.018f,y-fireVY[i]*.018f,2.5f,p);rect(c,x-(fireVX[i]*.035f)-3,y-(fireVY[i]*.035f)-2,5,4,0xFFFF7B24);}
         }
+        void drawVampireBursts(Canvas c){long now=System.currentTimeMillis();for(int i=0;i<vampBurstAt.length;i++)if(vampBurstAt[i]>0&&now-vampBurstAt[i]<460){float t=(now-vampBurstAt[i])/460f;for(int k=0;k<12;k++){double a=k*Math.PI/6;float r=5+t*27;float x=vampBurstX[i]+(float)Math.cos(a)*r;float y=vampBurstY[i]+(float)Math.sin(a)*r;int col=(k%3==0)?0xFFFFF2A0:(k%3==1?0xFFFF8A28:0xFFE83C28);round(c,x-2,y-2,4,4,2,col);}p.setColor(0x99FF9A35);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2);c.drawCircle(vampBurstX[i],vampBurstY[i],8+t*20,p);p.setStyle(Paint.Style.FILL);}}
         void drawCoinBursts(Canvas c){
             long now=System.currentTimeMillis();
             for(int i=0;i<burstAt.length;i++)if(burstAt[i]>0&&now-burstAt[i]<500){
@@ -352,7 +358,9 @@ public class MainActivity extends Activity {
             centered(c,"TOCÁ JUGAR PARA COMENZAR",180,570,9,0xFFB8CBAF);
         }
 
-        void drawThankYou(Canvas c){rect(c,0,0,360,640,0xFF101A2B);for(int i=0;i<34;i++){float x=(i*67+anim*18)%360,y=(i*41+anim*11)%640;rect(c,x,y,3,3,0xFFFFD878);}round(c,24,190,312,240,18,0xFF263651);centered(c,"Gracias por jugar..",180,265,21,0xFFFFE2A1);centered(c,"Invitame a comer",180,315,17,0xFFB9F6D7);centered(c,"papafritas",180,344,22,0xFFFFD45C);centered(c,"♥",180,390,25,0xFFFF8E9B);}
+        void drawThankYou(Canvas c){rect(c,0,0,360,640,0xFF101A2B);for(int i=0;i<34;i++){float x=(i*67+anim*18)%360,y=(i*41+anim*11)%640;rect(c,x,y,3,3,0xFFFFD878);}round(c,24,170,312,290,18,0xFF263651);centered(c,"Gracias por jugar..",180,240,21,0xFFFFE2A1);centered(c,"Invitame a comer",180,292,17,0xFFB9F6D7);centered(c,"papafritas",180,321,22,0xFFFFD45C);centered(c,"♥",180,359,25,0xFFFF8E9B);centered(c,"Hecha por Satyasevak",180,405,11,0xFFE4EAF3);centered(c,"y Elelial",180,423,11,0xFFE4EAF3);}
+
+        void drawContinueLevel11(Canvas c){rect(c,0,0,360,640,0xFF101A2B);for(int i=0;i<34;i++){float x=(i*67+anim*18)%360,y=(i*41+anim*11)%640;rect(c,x,y,3,3,0xFFFFD878);}round(c,24,150,312,330,18,0xFF263651);centered(c,"¡LA AVENTURA SIGUE!",180,210,19,0xFFFFD45C);centered(c,"Nivel 10 completado",180,248,13,0xFFB9F6D7);centered(c,"¿Te animás al nivel 11?",180,280,13,0xFFE4EAF3);centered(c,"DIFICULTAD: ALTA",180,316,15,0xFFFF8D8D);button(c,62,365,236,55,"CONTINUAR NIVEL 11");centered(c,"Hecha por Satyasevak y Elelial",180,447,9,0xFFD7DFEA);}
 
         void drawEnd(Canvas c){
             rect(c,0,0,360,640,0xE6081020);
@@ -375,8 +383,9 @@ public class MainActivity extends Activity {
             float x=(e.getX()-ox)/scale,y=(e.getY()-oy)/scale;
             int a=e.getActionMasked();
             if(mode==5){if(a==MotionEvent.ACTION_UP&&y>=360&&y<=470){stopIntroMusic();mode=0;last=System.currentTimeMillis();if(voiceReady)voice.speak("AY CARAY",TextToSpeech.QUEUE_FLUSH,null,"aycaray");ambientRequested=true;startAmbient();invalidate();}return true;}
-            if(mode==1){if(a==MotionEvent.ACTION_UP&&level==10)startLevel(1);return true;}
+            if(mode==1){if(a==MotionEvent.ACTION_UP&&level>=10)startLevel(1);return true;}
             if(mode==2)return true;
+            if(mode==6){if(a==MotionEvent.ACTION_UP&&x>=45&&x<=315&&y>=350&&y<=435)startLevel(11);return true;}
             if(a==MotionEvent.ACTION_DOWN||a==MotionEvent.ACTION_MOVE){
                 left=y>570&&x<100;right=y>570&&x>=100&&x<195;
                 jumpHeld=false;
